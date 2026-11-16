@@ -27,12 +27,12 @@ venue:
 author:
  -
     fullname: Ted Lemon
-    organization: Apple Inc
+    organization: Apple Inc.
     email: mellon@fugue.com
 
  -
     fullname: Karsten Sperling
-    organization: Apple Inc
+    organization: Apple Inc.
     email: ksperling@apple.com
 
 normative:
