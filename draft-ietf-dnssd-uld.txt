@@ -4,9 +4,9 @@
 
 DNSSD                                                           T. Lemon
 Internet-Draft                                               K. Sperling
-Updates: 6762, 8765 (if approved)                              Apple Inc
-Intended status: Standards Track                        14 November 2026
-Expires: 18 May 2027
+Updates: 6762, 8765 (if approved)                             Apple Inc.
+Intended status: Standards Track                         9 December 2026
+Expires: 12 June 2027
 
 
         Providing Local Unicast DNS-SD Service on Infrastructure
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 18 May 2027.
+   This Internet-Draft will expire on 12 June 2027.
 
 Copyright Notice
 
@@ -950,9 +950,9 @@ Table of Contents
               Cheshire, S., Lemon, T., and E. Dijk, "Advertising Proxy
               for DNS-SD Service Registration Protocol", Work in
               Progress, Internet-Draft, draft-ietf-dnssd-advertising-
-              proxy-06, 6 July 2026,
+              proxy-07, 16 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-
-              advertising-proxy-06>.
+              advertising-proxy-07>.
 
    [I-D.ietf-dnssd-tsr]
               Lemon, T. and E. Dijk, "Multicast DNS conflict resolution
@@ -1297,10 +1297,10 @@ Acknowledgments
 Authors' Addresses
 
    Ted Lemon
-   Apple Inc
+   Apple Inc.
    Email: mellon@fugue.com
 
 
    Karsten Sperling
-   Apple Inc
+   Apple Inc.
    Email: ksperling@apple.com
