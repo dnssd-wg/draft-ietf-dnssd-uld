@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Providing Local Unicast DNS-SD Service on Infrastructure</title>
+<meta content="Ted Lemon" name="author">
+<meta content="Karsten Sperling" name="author">
+<meta content="
+       DNS Service Discovery provides several mechanisms whereby hosts can discover and advertise services on an IP network. Such discovery can be done using Multicast DNS (mDNS) or DNS, and advertising can be done with DNS-SD Service Registration Protocol (SRP) or mDNS. This document defines Unicast Local Discovery (ULD), a service that combines an SRP registrar, a Discovery Proxy, and an Advertising Proxy. Hosts can use a ULD server to advertise and discover services on the local link entirely via unicast SRP and DNS while remaining interoperable with hosts that use mDNS. This document updates RFC 6762 and RFC 8765. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="DNSSD" name="keyword">
+<meta content="mDNS" name="keyword">
+<meta content="DNS" name="keyword">
+<meta content="ULD" name="keyword">
+<meta content="draft-ietf-dnssd-uld-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-ietf-dnssd-uld.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">Unicast Local Discovery</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Lemon &amp; Sperling</td>
+<td class="center">Expires 12 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">DNSSD</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-ietf-dnssd-uld-latest</dd>
+<dt class="label-updates">Updates:</dt>
+<dd class="updates">
+<a href="https://www.rfc-editor.org/rfc/rfc6762" class="eref">6762</a>, <a href="https://www.rfc-editor.org/rfc/rfc8765" class="eref">8765</a> (if approved)</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-09" class="published">9 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-12">12 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">T. Lemon</div>
+<div class="org">Apple Inc.</div>
+</div>
+<div class="author">
+      <div class="author-name">K. Sperling</div>
+<div class="org">Apple Inc.</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Providing Local Unicast DNS-SD Service on Infrastructure</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">DNS Service Discovery provides several mechanisms whereby hosts can discover and advertise services on an IP network. Such discovery can be done using Multicast DNS (mDNS) or DNS, and advertising can be done with DNS-SD Service Registration Protocol (SRP) or mDNS. This document defines Unicast Local Discovery (ULD), a service that combines an SRP registrar, a Discovery Proxy, and an Advertising Proxy. Hosts can use a ULD server to advertise and discover services on the local link entirely via unicast SRP and DNS while remaining interoperable with hosts that use mDNS. This document updates RFC 6762 and RFC 8765.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-ietf-dnssd-uld/">https://datatracker.ietf.org/doc/draft-ietf-dnssd-uld/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">
+        Discussion of this document takes place on the
+        DNSSD Working Group mailing list (<span><a href="mailto:dnssd@ietf.org">mailto:dnssd@ietf.org</a></span>),
+        which is archived at <span><a href="https://mailarchive.ietf.org/arch/browse/dnssd/">https://mailarchive.ietf.org/arch/browse/dnssd/</a></span>.
+        Subscribe at <span><a href="https://www.ietf.org/mailman/listinfo/dnssd/">https://www.ietf.org/mailman/listinfo/dnssd/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+<p id="section-note.1-4">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/https://github.com/dnssd-wg/draft-ietf-dnssd-uld">https://github.com/https://github.com/dnssd-wg/draft-ietf-dnssd-uld</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 12 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-updated-specifications" class="internal xref">Updated Specifications</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-terminology" class="internal xref">Conventions and Terminology</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-unicast-local-discovery" class="internal xref">Unicast Local Discovery</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-transports" class="internal xref">Transports</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-protocol-operations" class="internal xref">Protocol Operations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.1">
+                    <p id="section-toc.1-1.3.2.2.2.1.1"><a href="#section-3.2.1" class="auto internal xref">3.2.1</a>.  <a href="#name-registering-services" class="internal xref">Registering Services</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.2">
+                    <p id="section-toc.1-1.3.2.2.2.2.1"><a href="#section-3.2.2" class="auto internal xref">3.2.2</a>.  <a href="#name-discovering-services" class="internal xref">Discovering Services</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.3">
+                    <p id="section-toc.1-1.3.2.2.2.3.1"><a href="#section-3.2.3" class="auto internal xref">3.2.3</a>.  <a href="#name-discovery-proxy" class="internal xref">Discovery Proxy</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.4">
+                    <p id="section-toc.1-1.3.2.2.2.4.1"><a href="#section-3.2.4" class="auto internal xref">3.2.4</a>.  <a href="#name-advertising-proxy" class="internal xref">Advertising Proxy</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2.2.5">
+                    <p id="section-toc.1-1.3.2.2.2.5.1"><a href="#section-3.2.5" class="auto internal xref">3.2.5</a>.  <a href="#name-administrative-records" class="internal xref">Administrative Records</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-server-discovery-and-monito" class="internal xref">Server Discovery and Monitoring</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3.2.1">
+                    <p id="section-toc.1-1.3.2.3.2.1.1"><a href="#section-3.3.1" class="auto internal xref">3.3.1</a>.  <a href="#name-server-advertisement" class="internal xref">Server Advertisement</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3.2.2">
+                    <p id="section-toc.1-1.3.2.3.2.2.1"><a href="#section-3.3.2" class="auto internal xref">3.3.2</a>.  <a href="#name-uld-server-ra-option" class="internal xref">ULD Server RA Option</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3.2.3">
+                    <p id="section-toc.1-1.3.2.3.2.3.1"><a href="#section-3.3.3" class="auto internal xref">3.3.3</a>.  <a href="#name-client-behavior" class="internal xref">Client Behavior</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-ipv4-and-dual-stack-operati" class="internal xref">IPv4 and Dual-Stack Operation</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-snac-router-considerations" class="internal xref">SNAC Router Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-domain-name-reservation-con" class="internal xref">Domain Name Reservation Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-service-name-registration" class="internal xref">Service Name Registration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-ipv6-neighbor-discovery-opt" class="internal xref">IPv6 Neighbor Discovery Option</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-choice-of-local-domain" class="internal xref">Choice of Local Domain</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-rationale-for-supporting-ad" class="internal xref">Rationale for Supporting Ad-Hoc Servers</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-convergence-on-a-preferred-" class="internal xref">Convergence on a Preferred Server</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-D" class="auto internal xref">Appendix D</a>.  <a href="#name-rationale-for-sequence-numb" class="internal xref">Rationale for Sequence Number Rules</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">DNS Service Discovery (DNS-SD) <span>[<a href="#RFC6763" class="cite xref">RFC6763</a>]</span> is a general mechanism for advertising and discovering services on IP networks. While DNS-SD can operate over either unicast DNS or Multicast DNS (mDNS) <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>, in practice mDNS is the prevalent method for local service discovery in home networks and other unmanaged environments, because unicast DNS-SD requires infrastructure support (managed DNS zones, service registration mechanisms) that is not typically present on such networks.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">However, mDNS relies entirely on multicast, and places the responsibility for answering queries on each device that is publishing a service. This interacts poorly with Wi-Fi in several compounding ways: Multicast frames are not acknowledged or retransmitted at the MAC layer, making them inherently less reliable. Unlike unicast frames, they are also not buffered by the access point when a station is sleeping. This creates a problematic tradeoff especially for battery-powered devices: either wake at every DTIM beacon (usually multiple times per second) at a significant power cost, or extend sleep intervals and miss a large proportion of queries, making mDNS unreliable. Finally, multicast frames are transmitted at the lowest mandatory data rate, consuming many times more airtime than equivalent unicast frames. This means that even moderate amounts of mDNS traffic can consume a disproportionate share of available airtime.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">To address this, this document defines a way of combining several existing technologies into a Unicast Local Discovery (ULD) service: an SRP registrar <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span> with its Authoritative DNS Server <span>[<a href="#RFC1034" class="cite xref">RFC1034</a>]</span> <span>[<a href="#RFC1035" class="cite xref">RFC1035</a>]</span> to handle registration and discovery over unicast, and an Advertising Proxy <span>[<a href="#I-D.ietf-dnssd-advertising-proxy" class="cite xref">I-D.ietf-dnssd-advertising-proxy</a>]</span> and Discovery Proxy <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span> to provide interoperability with mDNS.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">While each of these components can be deployed today, only when they are integrated in a standardized way into a discoverable service can a client rely entirely on unicast discovery and cease participating in mDNS itself. From a client's perspective, ULD is a drop-in replacement for mDNS: If a ULD server is available on a particular link, the client uses it for all local advertisement and discovery on that link; otherwise it falls back to mDNS. Note that because SRP is used for registration, advertisement via ULD is limited to the record patterns defined by DNS-SD.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">A ULD server can be deployed as part of the network infrastructure, for example on a CE router <span>[<a href="#RFC7084" class="cite xref">RFC7084</a>]</span>, or on an ad-hoc basis on devices such as SNAC Routers <span>[<a href="#I-D.ietf-snac-simple" class="cite xref">I-D.ietf-snac-simple</a>]</span> that already have the required capabilities. It can be implemented in any device that is expected to be continuously operational on a network link and has sufficient resources to provide the service.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<div id="updated-specifications">
+<section id="section-1.1">
+        <h3 id="name-updated-specifications">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-updated-specifications" class="section-name selfRef">Updated Specifications</a>
+        </h3>
+<p id="section-1.1-1">Section 3 of the Multicast DNS specification <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span> requires any DNS query for a name ending with ".local." to be sent to the mDNS multicast address. As described in <a href="#uld" class="auto internal xref">Section 3</a>, this document additionally allows such queries to be sent to the ULD server for the link.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1-2">Section 5 of the DNS Push Notifications specification <span>[<a href="#RFC8765" class="cite xref">RFC8765</a>]</span> requires clients to use DSO running over TLS over TCP, and Section 7 requires the Strict Privacy profile of <span>[<a href="#RFC8310" class="cite xref">RFC8310</a>]</span>. For DSO sessions with a ULD server, which are confined to the local link, this document replaces both requirements with the rules in <a href="#transports" class="auto internal xref">Section 3.1</a>. These allow clients to use DSO over TCP without TLS if a TLS connection cannot be established, and specify the Opportunistic Privacy profile for TLS. DNS Push Notifications in other contexts are not affected.<a href="#section-1.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="conventions-and-terminology">
+<section id="section-2">
+      <h2 id="name-conventions-and-terminology">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-terminology" class="section-name selfRef">Conventions and Terminology</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the terms "infrastructure" and "ad-hoc" to refer to the two different ways a ULD server can be deployed:<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">Infrastructure server:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">
+          <p id="section-2-3.2.1">The ULD server has been intentionally deployed as part of the network infrastructure, and is designated as such by a router on the link (see <a href="#ra-option" class="auto internal xref">Section 3.3.2</a>). At most one infrastructure server is expected per link.<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Ad-hoc server:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          <p id="section-2-3.4.1">The ULD server is a device on the link that is not part of the network infrastructure but has the required capabilities, such as a SNAC router. Multiple ad-hoc servers may be present on the same link.<a href="#section-2-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-2-4">This document uses the terms "shared" and "unique" when referring to resource record sets in the sense of Section 2 of <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>: A unique record set is conceptually under the sole control of a single owning device, whereas a shared record set may contain records contributed by multiple devices.<a href="#section-2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="uld">
+<section id="section-3">
+      <h2 id="name-unicast-local-discovery">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-unicast-local-discovery" class="section-name selfRef">Unicast Local Discovery</a>
+      </h2>
+<p id="section-3-1">ULD provides service registration and discovery within the ".local." domain, the same domain used by mDNS <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>. This ensures that ULD is a transparent replacement for mDNS from the perspective of applications and resolver libraries (see <a href="#local-zone" class="auto internal xref">Appendix A</a> for further discussion of this design choice). Unlike mDNS, where the separate IPv4 and IPv6 multicast addresses effectively result in two independent .local namespaces (Section 20 of <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>), ULD maintains a single unified .local zone per link.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">This document updates <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span> to allow .local queries to be directed to a ULD server as an alternative to mDNS multicast: Any DNS query for a name ending with ".local." <span class="bcp14">MUST</span> be sent to the ULD server for the link, or to the mDNS IPv4 link-local multicast address 224.0.0.251 or its IPv6 equivalent FF02::FB.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<p id="section-3-3">The following sections describe the architecture and operation of a ULD server on a single link. There are five logical parts to a ULD server:<a href="#section-3-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3-4.1">
+          <p id="section-3-4.1.1">The DNS <span>[<a href="#RFC1035" class="cite xref">RFC1035</a>]</span> zone in which DNS-SD information will be stored<a href="#section-3-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-3-4.2">
+          <p id="section-3-4.2.1">The SRP <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span> service, which is used to add and update services in the DNS zone<a href="#section-3-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-3-4.3">
+          <p id="section-3-4.3.1">The Authoritative DNS Server <span>[<a href="#RFC1035" class="cite xref">RFC1035</a>]</span> which authoritatively answers unicast DNS queries, drawing on both the zone and the Discovery Proxy<a href="#section-3-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-3-4.4">
+          <p id="section-3-4.4.1">The Discovery Proxy <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span>, which enables unicast discovery of local services that are advertised via mDNS but have not been registered via SRP<a href="#section-3-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-3-4.5">
+          <p id="section-3-4.5.1">The Advertising Proxy <span>[<a href="#I-D.ietf-dnssd-advertising-proxy" class="cite xref">I-D.ietf-dnssd-advertising-proxy</a>]</span> service, which advertises the contents of the zone using mDNS, ensuring SRP-registered services are discoverable via mDNS<a href="#section-3-4.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<span id="name-uld-server-architecture"></span><div id="fig-architecture">
+<figure id="figure-1">
+        <div id="section-3-5.1">
+          <div class="alignLeft art-svg artwork" id="section-3-5.1.1">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="336" width="408" viewBox="0 0 408 336" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
+              <path d="M 8,32 L 8,80" fill="none" stroke="black"></path>
+              <path d="M 8,128 L 8,176" fill="none" stroke="black"></path>
+              <path d="M 8,224 L 8,320" fill="none" stroke="black"></path>
+              <path d="M 64,88 L 64,120" fill="none" stroke="black"></path>
+              <path d="M 64,184 L 64,216" fill="none" stroke="black"></path>
+              <path d="M 120,128 L 120,176" fill="none" stroke="black"></path>
+              <path d="M 136,128 L 136,176" fill="none" stroke="black"></path>
+              <path d="M 168,224 L 168,320" fill="none" stroke="black"></path>
+              <path d="M 184,88 L 184,120" fill="none" stroke="black"></path>
+              <path d="M 200,224 L 200,320" fill="none" stroke="black"></path>
+              <path d="M 296,32 L 296,80" fill="none" stroke="black"></path>
+              <path d="M 296,128 L 296,176" fill="none" stroke="black"></path>
+              <path d="M 296,224 L 296,320" fill="none" stroke="black"></path>
+              <path d="M 360,32 L 360,320" fill="none" stroke="black"></path>
+              <path d="M 400,32 L 400,320" fill="none" stroke="black"></path>
+              <path d="M 8,32 L 296,32" fill="none" stroke="black"></path>
+              <path d="M 360,32 L 400,32" fill="none" stroke="black"></path>
+              <path d="M 8,80 L 296,80" fill="none" stroke="black"></path>
+              <path d="M 8,128 L 120,128" fill="none" stroke="black"></path>
+              <path d="M 136,128 L 296,128" fill="none" stroke="black"></path>
+              <path d="M 8,176 L 120,176" fill="none" stroke="black"></path>
+              <path d="M 136,176 L 296,176" fill="none" stroke="black"></path>
+              <path d="M 8,224 L 168,224" fill="none" stroke="black"></path>
+              <path d="M 200,224 L 296,224" fill="none" stroke="black"></path>
+              <path d="M 304,240 L 352,240" fill="none" stroke="black"></path>
+              <path d="M 200,272 L 296,272" fill="none" stroke="black"></path>
+              <path d="M 176,288 L 192,288" fill="none" stroke="black"></path>
+              <path d="M 304,288 L 352,288" fill="none" stroke="black"></path>
+              <path d="M 8,320 L 168,320" fill="none" stroke="black"></path>
+              <path d="M 200,320 L 296,320" fill="none" stroke="black"></path>
+              <path d="M 360,320 L 400,320" fill="none" stroke="black"></path>
+              <path d="M 196,184 L 212,216" fill="none" stroke="black"></path>
+              <path d="M 156,216 L 172,184" fill="none" stroke="black"></path>
+              <polygon class="arrowhead" points="360,288 348,282.4 348,293.6" fill="black" transform="rotate(0,352,288)"></polygon>
+              <polygon class="arrowhead" points="312,240 300,234.4 300,245.6" fill="black" transform="rotate(180,304,240)"></polygon>
+              <polygon class="arrowhead" points="204,184 192,178.4 192,189.6" fill="black" transform="rotate(243.43494882292202,196,184)"></polygon>
+              <polygon class="arrowhead" points="200,288 188,282.4 188,293.6" fill="black" transform="rotate(0,192,288)"></polygon>
+              <polygon class="arrowhead" points="192,88 180,82.4 180,93.6" fill="black" transform="rotate(270,184,88)"></polygon>
+              <polygon class="arrowhead" points="180,184 168,178.4 168,189.6" fill="black" transform="rotate(296.565051177078,172,184)"></polygon>
+              <polygon class="arrowhead" points="72,216 60,210.4 60,221.6" fill="black" transform="rotate(90,64,216)"></polygon>
+              <polygon class="arrowhead" points="72,120 60,114.4 60,125.6" fill="black" transform="rotate(90,64,120)"></polygon>
+              <g class="text">
+                <text x="112" y="52">Unicast</text>
+                <text x="160" y="52">DNS</text>
+                <text x="196" y="52">over</text>
+                <text x="100" y="68">UDP,</text>
+                <text x="140" y="68">TCP,</text>
+                <text x="172" y="68">or</text>
+                <text x="200" y="68">TLS</text>
+                <text x="64" y="148">SRP</text>
+                <text x="216" y="148">Authoritative</text>
+                <text x="64" y="164">Registrar</text>
+                <text x="212" y="164">Server</text>
+                <text x="380" y="180">mDNS</text>
+                <text x="248" y="244">Discovery</text>
+                <text x="84" y="260">.local</text>
+                <text x="248" y="260">Proxy</text>
+                <text x="84" y="276">zone</text>
+                <text x="248" y="292">Advertising</text>
+                <text x="248" y="308">Proxy</text>
+              </g>
+            </svg><a href="#section-3-5.1.1" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-uld-server-architecture" class="selfRef">ULD Server Architecture</a>
+        </figcaption></figure>
+</div>
+<p id="section-3-6">A device serving multiple links (e.g. a CE router with multiple VLAN interfaces) conceptually maintains a separate ULD instance per link, each with its own .local zone; the server's link-local address on each interface inherently scopes queries to the correct zone. Selection of the preferred server is also per link: a client operating on multiple links performs discovery separately for each, and may use ULD on some links while falling back to mDNS on others.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<div id="transports">
+<section id="section-3.1">
+        <h3 id="name-transports">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-transports" class="section-name selfRef">Transports</a>
+        </h3>
+<p id="section-3.1-1">A ULD server <span class="bcp14">MUST</span> support DNS over UDP, DNS over TCP, and DNS over TLS <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>. DNS over TLS support is required by the SRP specification <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span> and is also the basis for DNS Push Notifications. All services (DNS queries, SRP registration, and DNS Push) operate on the standard ports: port 53 for UDP and TCP, port 853 for TLS. A ULD server <span class="bcp14">MUST</span> support IPv6; dual-stack requirements are addressed in <a href="#dual-stack" class="auto internal xref">Section 3.4</a>.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.1-2">On IPv6, clients <span class="bcp14">MUST</span> address ULD traffic to the server's link-local address, and a ULD server <span class="bcp14">MUST</span> refuse requests for ".local." that are not received on a link-local address, responding with RCODE 5 (REFUSED).<a href="#section-3.1-2" class="pilcrow">¶</a></p>
+<p id="section-3.1-3">Clients <span class="bcp14">SHOULD</span> use TLS, and <span class="bcp14">MAY</span> use TCP or UDP without TLS if a TLS connection cannot be established. TLS in ULD is used with the Opportunistic Privacy profile described in Section 5 of <span>[<a href="#RFC8310" class="cite xref">RFC8310</a>]</span>. Servers <span class="bcp14">MUST NOT</span> require client certificates and <span class="bcp14">MAY</span> use self-signed server certificates. Clients <span class="bcp14">SHOULD NOT</span> reject a server's TLS certificate, as server authentication is not a goal in this context.<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.1-4">For DSO sessions with a ULD server, these rules replace the DNS Push <span>[<a href="#RFC8765" class="cite xref">RFC8765</a>]</span> requirement for clients to use TLS with the Strict Privacy profile (Sections 5 and 7 of <span>[<a href="#RFC8765" class="cite xref">RFC8765</a>]</span>).<a href="#section-3.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="protocol-operations">
+<section id="section-3.2">
+        <h3 id="name-protocol-operations">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-protocol-operations" class="section-name selfRef">Protocol Operations</a>
+        </h3>
+<div id="registering-services">
+<section id="section-3.2.1">
+          <h4 id="name-registering-services">
+<a href="#section-3.2.1" class="section-number selfRef">3.2.1. </a><a href="#name-registering-services" class="section-name selfRef">Registering Services</a>
+          </h4>
+<p id="section-3.2.1-1">A ULD server <span class="bcp14">MUST</span> accept service registrations via the Service Registration Protocol (SRP) <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span>. Registrations <span class="bcp14">MUST</span> use ".local." as the registration domain, matching the names that would be used if the service were advertised via mDNS. The use of any other registration domain, including default.service.arpa, is out of scope for this specification. The server <span class="bcp14">MUST</span> reject any DNS Update message for ".local." that is not an SRP Update, responding with RCODE 5 (REFUSED).<a href="#section-3.2.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.2.1-2">Because the .local zone is link-scoped, clients <span class="bcp14">MUST</span> only include address records (A, AAAA) in their SRP registrations that are valid on the link, following the same rules as for mDNS responses in Section 6.2 of <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>.<a href="#section-3.2.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="discovering-services">
+<section id="section-3.2.2">
+          <h4 id="name-discovering-services">
+<a href="#section-3.2.2" class="section-number selfRef">3.2.2. </a><a href="#name-discovering-services" class="section-name selfRef">Discovering Services</a>
+          </h4>
+<p id="section-3.2.2-1">A ULD server <span class="bcp14">MUST</span> answer authoritatively for queries in ".local." and <span class="bcp14">MUST</span> support both standard DNS queries (over UDP, TCP, or TLS) and DNS Push Notifications <span>[<a href="#RFC8765" class="cite xref">RFC8765</a>]</span> (over TLS using DSO <span>[<a href="#RFC8490" class="cite xref">RFC8490</a>]</span>).<a href="#section-3.2.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-2">The server draws on two sources: its authoritative zone (containing SRP-registered services) and the Discovery Proxy (reflecting services advertised via mDNS). Because ULD uses .local for both its zone and mDNS interactions, the Discovery Proxy operates without name rewriting or text-encoding translation — mDNS records are served to unicast clients with names unchanged. This is in contrast to deployments where a Discovery Proxy rewrites names between a delegated subdomain and .local as described in Section 5.5 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span>.<a href="#section-3.2.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-3">Since records matching a query could be shared, by default the server <span class="bcp14">MUST</span> answer from the union of both sources: for a given query it returns the matching records from the zone together with the matching records from the Discovery Proxy; a DNS Push subscription <span class="bcp14">MUST</span> likewise reflect changes from both sources, even when initial results came from only one.<a href="#section-3.2.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-4">As an important optimization, when the query matches a unique record set in the .local zone, the server <span class="bcp14">SHOULD</span> treat the zone data as complete and not consult the Discovery Proxy. A record set registered via SRP is considered unique if it was part of a Host Description or Service Description Instruction (Section 3.3.1 of <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span>). Because unique records have a single owner, the zone can be assumed to hold the entire set.<a href="#section-3.2.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-5">Because the Advertising Proxy publishes zone contents via mDNS on the same link that the Discovery Proxy monitors, it is conceivable for the server to see records from its own .local zone reflected back via the Discovery Proxy; the server <span class="bcp14">MUST</span> ensure that such duplicate records are not returned to clients.<a href="#section-3.2.2-5" class="pilcrow">¶</a></p>
+<p id="section-3.2.2-6">The server <span class="bcp14">SHOULD</span> include additional records as defined in Section 12 of <span>[<a href="#RFC6763" class="cite xref">RFC6763</a>]</span> (e.g., SRV, TXT, and address records alongside PTR answers), except where doing so would cause the response to be excessively large.<a href="#section-3.2.2-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="discovery-proxy">
+<section id="section-3.2.3">
+          <h4 id="name-discovery-proxy">
+<a href="#section-3.2.3" class="section-number selfRef">3.2.3. </a><a href="#name-discovery-proxy" class="section-name selfRef">Discovery Proxy</a>
+          </h4>
+<p id="section-3.2.3-1">The Discovery Proxy's contributions to ULD queries generally follow the answer-aggregation behavior of Section 5.6 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span>, answering from its mDNS cache when populated and otherwise issuing mDNS queries on the link. However, the behavior described there for standard DNS queries assumes that such queries are used only for one-shot operations expected to return unique records, while long-lived subscriptions are used when browsing for shared record sets. This is a reasonable assumption in the context of a generic Discovery Proxy, since off-link clients performing wide-area DNS-SD discovery will generally have the resources needed to implement DNS Push <span>[<a href="#RFC8765" class="cite xref">RFC8765</a>]</span> over TLS. In the context of ULD, DNS Push subscriptions remain <span class="bcp14">RECOMMENDED</span> when querying for shared records, but it is desirable to support constrained clients that cannot use them: Such clients <span class="bcp14">MAY</span> implement time-bounded browse operations using repeated standard DNS queries. The interval between repeated queries <span class="bcp14">MUST</span> be at least 9 seconds (90% of the 10-second TTL cap imposed by the Discovery Proxy, Section 5.5.1 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span>).<a href="#section-3.2.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.2.3-2">To support such clients, the ULD server <span class="bcp14">MUST</span> continue to issue mDNS queries for the requested records for at least 20 seconds after the most recent matching standard DNS query, as it would for records in which a local client has an active interest (Section 5.2 of <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>). Where the requested records are unique (indicated by the cache-flush bit), whether received from the link or already held in the cache, the server need issue no further mDNS queries other than to refresh them as they approach expiry. Where the records may be shared, the server responds to each query immediately from its cache, while the continued querying surfaces any additional records on the link and keeps the cache current, so that the client's successive point-in-time snapshots converge on the complete set. This effectively matches the treatment that Section 5.6 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span> describes for subscriptions.<a href="#section-3.2.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.2.3-3">In addition, the server <span class="bcp14">MUST</span> maintain an active interest in the <code>_uld._tcp</code> service instances on the link, as it would for a local client browsing for them (Section 4 of <span>[<a href="#RFC6763" class="cite xref">RFC6763</a>]</span>), including their SRV, TXT, and address records. Together with the server's own advertisement (<a href="#admin-records" class="auto internal xref">Section 3.2.5</a>), this ensures that a single query to any ULD server returns the complete server list, along with the records clients need to rank the servers.<a href="#section-3.2.3-3" class="pilcrow">¶</a></p>
+<p id="section-3.2.3-4">ULD servers do not provide DNSSEC-signed responses, so the NSEC and NSEC3 synthesis described in Section 5.5.3 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span> does not apply, and a query for either type is answered with a NODATA response <span>[<a href="#RFC2308" class="cite xref">RFC2308</a>]</span>.<a href="#section-3.2.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="advertising-proxy">
+<section id="section-3.2.4">
+          <h4 id="name-advertising-proxy">
+<a href="#section-3.2.4" class="section-number selfRef">3.2.4. </a><a href="#name-advertising-proxy" class="section-name selfRef">Advertising Proxy</a>
+          </h4>
+<p id="section-3.2.4-1">A ULD server <span class="bcp14">MUST</span> publish the contents of its ".local." zone into mDNS using an Advertising Proxy, ensuring that services registered via SRP are discoverable via mDNS. As with the Discovery Proxy, the Advertising Proxy in ULD effectively operates without name rewriting: Because the records are already in the .local domain, the rewriting operation mandated by Section 2.1.2 of <span>[<a href="#I-D.ietf-dnssd-advertising-proxy" class="cite xref">I-D.ietf-dnssd-advertising-proxy</a>]</span> is a no-op.<a href="#section-3.2.4-1" class="pilcrow">¶</a></p>
+<p id="section-3.2.4-2">As required by Section 2.3 of <span>[<a href="#I-D.ietf-dnssd-advertising-proxy" class="cite xref">I-D.ietf-dnssd-advertising-proxy</a>]</span>, the Advertising Proxy implements TSR <span>[<a href="#I-D.ietf-dnssd-tsr" class="cite xref">I-D.ietf-dnssd-tsr</a>]</span>, which resolves conflicts that arise when the same records reach mDNS via different paths, for example when a client transitions from direct mDNS participation to using ULD.<a href="#section-3.2.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="admin-records">
+<section id="section-3.2.5">
+          <h4 id="name-administrative-records">
+<a href="#section-3.2.5" class="section-number selfRef">3.2.5. </a><a href="#name-administrative-records" class="section-name selfRef">Administrative Records</a>
+          </h4>
+<p id="section-3.2.5-1">In addition to the records registered by clients via SRP, the ".local." zone <span class="bcp14">MUST</span> contain a number of administrative records, described below. None of these records are published by the Advertising Proxy.<a href="#section-3.2.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.2.5-2">The zone <span class="bcp14">MUST</span> contain a copy of the server's own <code>_uld._tcp</code> service advertisement, consisting of the records listed in <a href="#advertisement" class="auto internal xref">Section 3.3.1</a>. This makes them available to ULD clients, including as part of the server list.<a href="#section-3.2.5-2" class="pilcrow">¶</a></p>
+<p id="section-3.2.5-3">The zone <span class="bcp14">MUST</span> also contain the following records describing the zone and the services offered by the server. They exist only in the zone and are not advertised on mDNS.<a href="#section-3.2.5-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.2.5-4.1">
+              <p id="section-3.2.5-4.1.1">A SOA record for the zone, and exactly one NS record referencing the ULD server's own hostname, as described in Section 6 of <span>[<a href="#RFC8766" class="cite xref">RFC8766</a>]</span>.<a href="#section-3.2.5-4.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.2.5-4.2">
+              <p id="section-3.2.5-4.2.1">For compatibility with client libraries that perform standard DNS Push or SRP service endpoint discovery, the following SRV records, each pointing to the server's hostname and the relevant well-known port:<a href="#section-3.2.5-4.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.2.5-4.2.2.1">
+                  <p id="section-3.2.5-4.2.2.1.1"><code>_dns-push-tls._tcp.local.</code> - port 853 (DNS Push Notifications)<a href="#section-3.2.5-4.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.5-4.2.2.2">
+                  <p id="section-3.2.5-4.2.2.2.1"><code>_dnssd-srp-tls._tcp.local.</code> - port 853 (SRP registration over TLS)<a href="#section-3.2.5-4.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.2.5-4.2.2.3">
+                  <p id="section-3.2.5-4.2.2.3.1"><code>_dnssd-srp._tcp.local.</code> - port 53 (SRP registration over UDP/TCP)<a href="#section-3.2.5-4.2.2.3.1" class="pilcrow">¶</a></p>
+</li>
+              </ul>
+</li>
+          </ul>
+<p id="section-3.2.5-5">Apart from the PTR record at <code>_uld._tcp.local.</code>, which is shared with the advertisements of other servers, all administrative record sets are unique, so the Discovery Proxy <span class="bcp14">SHOULD NOT</span> be consulted for queries matching them.<a href="#section-3.2.5-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="server-discovery-and-monitoring">
+<section id="section-3.3">
+        <h3 id="name-server-discovery-and-monito">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-server-discovery-and-monito" class="section-name selfRef">Server Discovery and Monitoring</a>
+        </h3>
+<div id="advertisement">
+<section id="section-3.3.1">
+          <h4 id="name-server-advertisement">
+<a href="#section-3.3.1" class="section-number selfRef">3.3.1. </a><a href="#name-server-advertisement" class="section-name selfRef">Server Advertisement</a>
+          </h4>
+<p id="section-3.3.1-1">All active ULD servers <span class="bcp14">MUST</span> advertise their presence using mDNS, as a DNS-SD service instance of type <code>_uld._tcp</code>. The service advertisement consists of:<a href="#section-3.3.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.3.1-2.1">
+              <p id="section-3.3.1-2.1.1">A PTR record at <code>_uld._tcp.local.</code> pointing to the service instance name<a href="#section-3.3.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.3.1-2.2">
+              <p id="section-3.3.1-2.2.1">An SRV record for the service instance, pointing to the server's hostname and port 53<a href="#section-3.3.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.3.1-2.3">
+              <p id="section-3.3.1-2.3.1">A TXT record for the service instance, containing<a href="#section-3.3.1-2.3.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.3.1-2.3.2.1">
+                  <p id="section-3.3.1-2.3.2.1.1">a <code>v</code> key encoding the version of this specification implemented by the server as a US-ASCII decimal number in the range 1-255 (see <a href="#version" class="auto internal xref">Section 3.3.1.1</a>)<a href="#section-3.3.1-2.3.2.1.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.3.1-2.3.2.2">
+                  <p id="section-3.3.1-2.3.2.2.1">a <code>pri</code> key encoding the server's priority as a US-ASCII decimal number in the range 0-15 (see <a href="#priority" class="auto internal xref">Section 3.3.1.2</a>)<a href="#section-3.3.1-2.3.2.2.1" class="pilcrow">¶</a></p>
+</li>
+                <li class="normal" id="section-3.3.1-2.3.2.3">
+                  <p id="section-3.3.1-2.3.2.3.1">a <code>seq</code> key encoding the server's sequence number as a US-ASCII decimal number in the range 0-4294967295 (see <a href="#sequence" class="auto internal xref">Section 3.3.1.3</a>)<a href="#section-3.3.1-2.3.2.3.1" class="pilcrow">¶</a></p>
+</li>
+              </ul>
+</li>
+            <li class="normal" id="section-3.3.1-2.4">
+              <p id="section-3.3.1-2.4.1">At least one AAAA record for the server's hostname with a link-local IPv6 address<a href="#section-3.3.1-2.4.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.3.1-2.5">
+              <p id="section-3.3.1-2.5.1">At least one A record for the server's hostname with an on-link IPv4 address, if the server accepts ULD traffic over IPv4 (see <a href="#dual-stack" class="auto internal xref">Section 3.4</a>)<a href="#section-3.3.1-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-3.3.1-3">The server <span class="bcp14">MAY</span> advertise other address records for its hostname (e.g. AAAA records with routable addresses); these are not relevant for ULD clients.<a href="#section-3.3.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-4">Because a ULD service instance is described by a single SRV record, its priority and weight fields <span class="bcp14">SHOULD</span> be set to zero per Section 5 of <span>[<a href="#RFC6763" class="cite xref">RFC6763</a>]</span>, and <span class="bcp14">MUST</span> be ignored when processing an advertisement. Advertisements lacking a version, priority, sequence number, or an IPv6 link-local address, or with a version, priority, or sequence number outside the specified range, are invalid and <span class="bcp14">MUST</span> be ignored.<a href="#section-3.3.1-4" class="pilcrow">¶</a></p>
+<p id="section-3.3.1-5">The server claims its hostname and service instance name as an ordinary mDNS responder, not through its Advertising Proxy, probing for them and renaming itself in the event of a conflict as specified in Sections 8 and 9 of <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>.<a href="#section-3.3.1-5" class="pilcrow">¶</a></p>
+<div id="version">
+<section id="section-3.3.1.1">
+            <h5 id="name-version">
+<a href="#section-3.3.1.1" class="section-number selfRef">3.3.1.1. </a><a href="#name-version" class="section-name selfRef">Version</a>
+            </h5>
+<p id="section-3.3.1.1-1">The <code>v</code> key identifies the version of this specification implemented by the server. Servers implementing this document <span class="bcp14">MUST</span> advertise <code>v=1</code>. Future versions of this specification may define higher values, along with different priority benchmarks for servers advertising them. Clients compare versions numerically as described in <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>, regardless of whether they implement that version, so that all clients converge on the same server.<a href="#section-3.3.1.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="priority">
+<section id="section-3.3.1.2">
+            <h5 id="name-server-priority">
+<a href="#section-3.3.1.2" class="section-number selfRef">3.3.1.2. </a><a href="#name-server-priority" class="section-name selfRef">Server Priority</a>
+            </h5>
+<p id="section-3.3.1.2-1">Servers advertise a priority based on their deployment mode and capabilities. An infrastructure server <span class="bcp14">MUST</span> advertise priority 0. Ad-hoc servers <span class="bcp14">MUST</span> advertise a priority between 1 and 15, chosen relative to the following benchmarks:<a href="#section-3.3.1.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.3.1.2-2.1">
+                <p id="section-3.3.1.2-2.1.1">4: Unconstrained ad-hoc server on a wired network link<a href="#section-3.3.1.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.3.1.2-2.2">
+                <p id="section-3.3.1.2-2.2.1">8: Unconstrained ad-hoc server on a Wi-Fi link<a href="#section-3.3.1.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.3.1.2-2.3">
+                <p id="section-3.3.1.2-2.3.1">12: Ad-hoc server with limited resources (e.g. CPU, memory, or network interface quality)<a href="#section-3.3.1.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+<p id="section-3.3.1.2-3">Because priority is compared before rank (see <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>), any difference in priority overrides the preference for the longest-running server, and causes clients to migrate when a higher-priority server appears. An ad-hoc server <span class="bcp14">SHOULD</span> therefore advertise the benchmark value for its category, and only deviate from it to reflect a difference in capability that justifies such a migration, e.g. between classes of an implementation's own devices. Because a change in priority triggers discovery work and may cause clients to migrate, servers <span class="bcp14">SHOULD</span> base their priority on stable properties.<a href="#section-3.3.1.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sequence">
+<section id="section-3.3.1.3">
+            <h5 id="name-sequence-number">
+<a href="#section-3.3.1.3" class="section-number selfRef">3.3.1.3. </a><a href="#name-sequence-number" class="section-name selfRef">Sequence Number</a>
+            </h5>
+<p id="section-3.3.1.3-1">Each server advertises a sequence number that allows clients to detect when it has restarted, and to order servers by age, so that a server that has been available for longer is preferred over one that has just appeared. Sequence numbers are unsigned 32-bit integers forming a ring modulo <code>D = 2^32</code>. The <em>distance</em> from sequence number A to B is calculated as <code>(B - A) mod D</code>.<a href="#section-3.3.1.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3.1.3-2">Given the set of distinct sequence numbers of all servers discovered on a link, the <em>oldest</em> and <em>newest</em> sequence numbers are determined as follows: If the set contains only one value, it is trivially both oldest and newest. Otherwise, the values are sorted in ascending order and the gap (i.e. the distance) from each value to the next is calculated, with the gap from the last value wrapping around to the first. The value at the start of the largest gap is the <em>newest</em> sequence number, and the value at the end of it is the <em>oldest</em>. If multiple gaps are equally large, the one starting at the numerically lowest value is used. The <em>rank</em> of a server is then calculated as the distance from the oldest sequence number to the server's sequence number: a lower rank indicates an older server.<a href="#section-3.3.1.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.3.1.3-3">A server <span class="bcp14">MUST</span> choose its sequence number when it starts up or otherwise loses its registration state, and <span class="bcp14">MUST NOT</span> change it at any other time. Before choosing, it browses for other ULD servers on the link; this browse <span class="bcp14">MUST</span> include at least three queries (spaced as specified in <span><a href="https://rfc-editor.org/rfc/rfc6762#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC6762" class="cite xref">RFC6762</a>]</span>), and the server <span class="bcp14">MUST</span> wait at least one second after the last query before choosing its value. This makes it unlikely that packet loss causes the server to miss the existing servers. If no other servers are found, the server chooses a value uniformly at random from the range 0-W, where <code>W = 3/4 D</code>. Otherwise, it chooses <code>(newest + 1 + R) mod D</code>, where R is a random value in the range 0-65535, making it the newest server. The random component makes it unlikely that a restarted server ends up with its previous sequence number.<a href="#section-3.3.1.3-3" class="pilcrow">¶</a></p>
+<p id="section-3.3.1.3-4">Servers that choose sequence numbers independently (e.g. after a power outage, or when previously separate links are joined) can end up spread around the ring with several gaps of similar size. The departure or addition of a server can then make the oldest designation jump to a different server. To reduce the likelihood of this, if the second-largest gap is larger than half the largest gap, a server <span class="bcp14">MUST</span> instead place itself near the middle of the second-largest gap, choosing <code>(start + floor(gap / 2) + R) mod D</code>, where start and gap describe that gap. This <em>split rule</em> does not apply if the most preferred discovered server is an ad-hoc server with the same version and priority as the starting server, and the resulting value would rank the starting server ahead of it. In that case, the server chooses <code>(newest + 1 + R) mod D</code> as above.<a href="#section-3.3.1.3-4" class="pilcrow">¶</a></p>
+<p id="section-3.3.1.3-5">A server <span class="bcp14">SHOULD</span> durably record the sequence number it chooses on a link before advertising it, and use it to avoid randomness when it next chooses a sequence number on that link. If no other servers are found, it <span class="bcp14">SHOULD</span> choose <code>(previous + 1) mod D</code>, where previous is its recorded sequence number, instead of a random value. Otherwise, it <span class="bcp14">SHOULD</span> use <code>R = 0</code> for the random component R in the above formulas, unless that would reproduce its previous sequence number, in which case it uses <code>R = 1</code>. This ensures that a restart is always detectable. A server that knows it is attached to a different link than when it recorded its sequence number <span class="bcp14">SHOULD NOT</span> use the recorded value.<a href="#section-3.3.1.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3.1.3-6">The rationale for these rules, and for the choice of D, W, and the range of R, is discussed in <a href="#sequence-rationale" class="auto internal xref">Appendix D</a>.<a href="#section-3.3.1.3-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="ra-option">
+<section id="section-3.3.2">
+          <h4 id="name-uld-server-ra-option">
+<a href="#section-3.3.2" class="section-number selfRef">3.3.2. </a><a href="#name-uld-server-ra-option" class="section-name selfRef">ULD Server RA Option</a>
+          </h4>
+<p id="section-3.3.2-1">The ULD Server (ULDS) RA option allows a ULD server to be advertised in IPv6 Router Advertisements (RAs) <span>[<a href="#RFC4861" class="cite xref">RFC4861</a>]</span>, providing IPv6 clients with a faster discovery path that does not rely on mDNS. Its format is shown in <a href="#fig-ra-option" class="auto internal xref">Figure 2</a>.<a href="#section-3.3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.3.2-2">An infrastructure ULD server <span class="bcp14">MUST</span> be advertised via the ULDS option with the I flag set. In addition to faster discovery, this enables the designation of the infrastructure ULD server to be protected by RA Guard <span>[<a href="#RFC6105" class="cite xref">RFC6105</a>]</span>. In order for this protection to be effective, an IPv6-capable client <span class="bcp14">MUST NOT</span> use a server advertising priority 0 (<a href="#priority" class="auto internal xref">Section 3.3.1.2</a>) unless it holds a ULDS option that is valid for it, i.e. an unexpired option with the server's address and the I flag set, regardless of how it initially discovered the server. The DNS-SD advertisement remains necessary to enable clients already using an ad-hoc server to discover a new infrastructure server via their existing ULD connection (avoiding the need to wake for multicast RA reception), and to support IPv4-only clients.<a href="#section-3.3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.3.2-3">If the infrastructure ULD server is a router, it <span class="bcp14">SHOULD</span> directly advertise itself via the ULDS option. Alternatively, another router on the link, which need not be a default router, <span class="bcp14">MAY</span> designate it by sending a ULDS option with the server's address.<a href="#section-3.3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.3.2-4">An ad-hoc ULD server that is a router <span class="bcp14">MAY</span> advertise itself via the ULDS option with the I flag not set. This allows clients to bootstrap discovery by obtaining the server list from any such server via ULD, instead of browsing via mDNS (see <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>).<a href="#section-3.3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.3.2-5">The ULDS option <span class="bcp14">SHOULD</span> be included in unsolicited RAs, and <span class="bcp14">MUST</span> be included in the response to a Router Solicitation. When the server stops providing ULD service, the option <span class="bcp14">SHOULD</span> be sent with a Lifetime of zero in subsequent RAs, and then omitted. The same applies when an infrastructure server is no longer designated as such, unless it continues as an ad-hoc server and advertises itself with the I flag not set. A received option replaces any option previously received from the same router for the same server address.<a href="#section-3.3.2-5" class="pilcrow">¶</a></p>
+<span id="name-ulds-option-format"></span><div id="fig-ra-option">
+<figure id="figure-2">
+            <div id="section-3.3.2-6.1">
+              <div class="alignLeft art-svg artwork" id="section-3.3.2-6.1.1">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="272" width="528" viewBox="0 0 528 272" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
+                  <path d="M 8,64 L 8,256" fill="none" stroke="black"></path>
+                  <path d="M 136,64 L 136,96" fill="none" stroke="black"></path>
+                  <path d="M 264,64 L 264,96" fill="none" stroke="black"></path>
+                  <path d="M 280,64 L 280,96" fill="none" stroke="black"></path>
+                  <path d="M 296,64 L 296,96" fill="none" stroke="black"></path>
+                  <path d="M 520,64 L 520,256" fill="none" stroke="black"></path>
+                  <path d="M 8,64 L 520,64" fill="none" stroke="black"></path>
+                  <path d="M 8,96 L 520,96" fill="none" stroke="black"></path>
+                  <path d="M 8,128 L 520,128" fill="none" stroke="black"></path>
+                  <path d="M 8,256 L 520,256" fill="none" stroke="black"></path>
+                  <g class="text">
+                    <text x="16" y="36">0</text>
+                    <text x="176" y="36">1</text>
+                    <text x="336" y="36">2</text>
+                    <text x="496" y="36">3</text>
+                    <text x="16" y="52">0</text>
+                    <text x="32" y="52">1</text>
+                    <text x="48" y="52">2</text>
+                    <text x="64" y="52">3</text>
+                    <text x="80" y="52">4</text>
+                    <text x="96" y="52">5</text>
+                    <text x="112" y="52">6</text>
+                    <text x="128" y="52">7</text>
+                    <text x="144" y="52">8</text>
+                    <text x="160" y="52">9</text>
+                    <text x="176" y="52">0</text>
+                    <text x="192" y="52">1</text>
+                    <text x="208" y="52">2</text>
+                    <text x="224" y="52">3</text>
+                    <text x="240" y="52">4</text>
+                    <text x="256" y="52">5</text>
+                    <text x="272" y="52">6</text>
+                    <text x="288" y="52">7</text>
+                    <text x="304" y="52">8</text>
+                    <text x="320" y="52">9</text>
+                    <text x="336" y="52">0</text>
+                    <text x="352" y="52">1</text>
+                    <text x="368" y="52">2</text>
+                    <text x="384" y="52">3</text>
+                    <text x="400" y="52">4</text>
+                    <text x="416" y="52">5</text>
+                    <text x="432" y="52">6</text>
+                    <text x="448" y="52">7</text>
+                    <text x="464" y="52">8</text>
+                    <text x="480" y="52">9</text>
+                    <text x="496" y="52">0</text>
+                    <text x="512" y="52">1</text>
+                    <text x="68" y="84">Type</text>
+                    <text x="196" y="84">Length</text>
+                    <text x="272" y="84">I</text>
+                    <text x="288" y="84">A</text>
+                    <text x="404" y="84">Reserved</text>
+                    <text x="260" y="116">Lifetime</text>
+                    <text x="140" y="196">Server</text>
+                    <text x="200" y="196">Address</text>
+                    <text x="268" y="196">(present</text>
+                    <text x="316" y="196">if</text>
+                    <text x="336" y="196">A</text>
+                    <text x="356" y="196">is</text>
+                    <text x="388" y="196">set)</text>
+                  </g>
+                </svg><a href="#section-3.3.2-6.1.1" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-ulds-option-format" class="selfRef">ULDS Option Format</a>
+            </figcaption></figure>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-3.3.2-7">
+            <dt id="section-3.3.2-7.1">Type:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.2">
+              <p id="section-3.3.2-7.2.1">TBD (see <a href="#iana-nd-option" class="auto internal xref">Section 8.2</a>).<a href="#section-3.3.2-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.3">Length:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.4">
+              <p id="section-3.3.2-7.4.1">The length of the option in units of 8 octets: 1 if the A flag is not set, 3 if it is set. Receivers <span class="bcp14">MUST</span> ignore an option that is too short for the fields indicated by its flags, and <span class="bcp14">MUST</span> ignore any octets following those fields, so that future versions of this specification can append fields.<a href="#section-3.3.2-7.4.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.5">I:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.6">
+              <p id="section-3.3.2-7.6.1">Infrastructure flag. If set, the server is designated as the infrastructure server for the link.<a href="#section-3.3.2-7.6.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.7">A:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.8">
+              <p id="section-3.3.2-7.8.1">Server Address flag. If set, the option contains the Server Address field.<a href="#section-3.3.2-7.8.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.9">Reserved:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.10">
+              <p id="section-3.3.2-7.10.1"><span class="bcp14">MUST</span> be set to zero by the sender and ignored by the receiver.<a href="#section-3.3.2-7.10.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.11">Lifetime:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.12">
+              <p id="section-3.3.2-7.12.1">32-bit unsigned integer. The time in seconds, relative to the time the RA is received, after which the option is no longer valid. A value of zero means that the server is no longer advertised. The Lifetime is independent of the Router Lifetime in the RA header. Its value <span class="bcp14">SHOULD</span> by default be at least three times MaxRtrAdvInterval (Section 6.2.1 of <span>[<a href="#RFC4861" class="cite xref">RFC4861</a>]</span>), so that the advertisement survives the loss of individual RAs.<a href="#section-3.3.2-7.12.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-3.3.2-7.13">Server Address:</dt>
+            <dd style="margin-left: 1.5em" id="section-3.3.2-7.14">
+              <p id="section-3.3.2-7.14.1">The IPv6 link-local address of the server. If the A flag is not set, the server's address is the source address of the RA. In either case, the server address <span class="bcp14">MUST</span> be the numerically lowest link-local address the server advertises in its AAAA records, so that clients can use it directly to reach the server and for the tiebreaker comparison defined in <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>.<a href="#section-3.3.2-7.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="client-behavior">
+<section id="section-3.3.3">
+          <h4 id="name-client-behavior">
+<a href="#section-3.3.3" class="section-number selfRef">3.3.3. </a><a href="#name-client-behavior" class="section-name selfRef">Client Behavior</a>
+          </h4>
+<p id="section-3.3.3-1">A client that wishes to use ULD on a particular link must first discover the preferred ULD server. Discovery follows a series of steps:<a href="#section-3.3.3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3.3.3-2">
+<li id="section-3.3.3-2.1">
+              <p id="section-3.3.3-2.1.1">Attempt to discover an infrastructure server via the ULD Server RA option (<a href="#ra-option" class="auto internal xref">Section 3.3.2</a>).<a href="#section-3.3.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-2.2">
+              <p id="section-3.3.3-2.2.1">Failing that, browse for a list of ad-hoc servers, and determine the preferred one. Since all ULD servers <span class="bcp14">MUST</span> support IPv6, an IPv6 client need only query the IPv6 mDNS multicast address (FF02::FB) for this. Clients <span class="bcp14">MAY</span> also obtain the server list by querying any already-discovered ULD server, including an ad-hoc server advertised via RA.<a href="#section-3.3.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-2.3">
+              <p id="section-3.3.3-2.3.1">If no server is discovered, or if no discovered server appears to work, fall back to mDNS for .local service registration and discovery.<a href="#section-3.3.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          </ol>
+<p id="section-3.3.3-3">Clients <span class="bcp14">MUST</span> determine server preference by comparing the following in order, with the first difference deciding:<a href="#section-3.3.3-3" class="pilcrow">¶</a></p>
+<ol start="1" type="a" class="normal type-a" id="section-3.3.3-4">
+<li id="section-3.3.3-4.1">
+              <p id="section-3.3.3-4.1.1">Whether the server is an infrastructure server (priority 0): infrastructure servers are preferred over ad-hoc servers.<a href="#section-3.3.3-4.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-4.2">
+              <p id="section-3.3.3-4.2.1">For ad-hoc servers, the server's version, i.e. the numeric value of the <code>v</code> TXT key (<a href="#version" class="auto internal xref">Section 3.3.1.1</a>). Higher values are preferred.<a href="#section-3.3.3-4.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-4.3">
+              <p id="section-3.3.3-4.3.1">For ad-hoc servers, the server's priority: the numeric value of the <code>pri</code> TXT key (<a href="#priority" class="auto internal xref">Section 3.3.1.2</a>). Lower values are preferred.<a href="#section-3.3.3-4.3.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-4.4">
+              <p id="section-3.3.3-4.4.1">For ad-hoc servers, the server's rank, calculated from the <code>seq</code> TXT key of all discovered servers (<a href="#sequence" class="auto internal xref">Section 3.3.1.3</a>). Lower values are preferred.<a href="#section-3.3.3-4.4.1" class="pilcrow">¶</a></p>
+</li>
+            <li id="section-3.3.3-4.5">
+              <p id="section-3.3.3-4.5.1">As a tiebreaker, the server's IPv6 link-local address, compared numerically. Lower values are preferred. If the server's hostname has multiple AAAA records with link-local addresses, the numerically lowest of these <span class="bcp14">MUST</span> be used.<a href="#section-3.3.3-4.5.1" class="pilcrow">¶</a></p>
+</li>
+          </ol>
+<p id="section-3.3.3-5">Note that infrastructure servers are compared by address alone, not by version or rank, using only the information available from the ULD Server RA option. A link is expected to have at most one infrastructure server, so this comparison is only a last resort.<a href="#section-3.3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3.3-6">Once a client has started to use a ULD server, it <span class="bcp14">SHOULD</span> cease its own mDNS participation on that link, and rely on the ULD server for all .local operations. The client <span class="bcp14">MUST</span> also monitor the availability of the service. If the client detects that the service is no longer available, or that its server's advertised priority has changed, it <span class="bcp14">MUST</span> restart the discovery process.<a href="#section-3.3.3-6" class="pilcrow">¶</a></p>
+<p id="section-3.3.3-7">The client <span class="bcp14">MUST</span> consider its ULD server unavailable when operations directed at the server persistently fail (DNS queries time out, SRP lease refresh fails, or a DNS Push session is lost). An IPv6 client using an infrastructure server <span class="bcp14">MUST</span> also consider it unavailable if it stops holding a valid ULD Server RA option for the server while awake and processing RAs. Clients are not required to wake specifically for RA reception, and an option that expires while a client is asleep does not by itself make the server unavailable.<a href="#section-3.3.3-7" class="pilcrow">¶</a></p>
+<p id="section-3.3.3-8">A server that has restarted may have lost the client's registrations, so a client that has registered services <span class="bcp14">MUST</span> re-register them when it detects that its server has restarted, i.e. that the server's sequence number has changed (see <a href="#sequence" class="auto internal xref">Section 3.3.1.3</a>). How and when a client checks for this is implementation-specific: for example, a client with a DNS Push session can use keepalives and check the server's sequence number when it re-establishes a lost session, while a client using only UDP can periodically query the server's TXT record to verify that it still responds and that the sequence number is unchanged.<a href="#section-3.3.3-8" class="pilcrow">¶</a></p>
+<p id="section-3.3.3-9">As motivated in <a href="#convergence" class="auto internal xref">Appendix C</a>, clients of an ad-hoc server <span class="bcp14">MUST</span> additionally keep looking for the appearance of a more-preferred server; this could be an infrastructure server or another ad-hoc server. Clients <span class="bcp14">SHOULD</span> utilize a DNS Push subscription with the current server for this purpose. When a client migrates to a new server (whether due to server failure or the appearance of a more-preferred server), it <span class="bcp14">MUST</span> re-register all its services with the new server.<a href="#section-3.3.3-9" class="pilcrow">¶</a></p>
+<p id="section-3.3.3-10">A client that falls back to advertising its services directly via mDNS, whether initially or after losing its ULD server, <span class="bcp14">MUST</span> use TSR <span>[<a href="#I-D.ietf-dnssd-tsr" class="cite xref">I-D.ietf-dnssd-tsr</a>]</span> for these advertisements, so that they do not cause spurious conflicts with copies of the same records published through a ULD server.<a href="#section-3.3.3-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="dual-stack">
+<section id="section-3.4">
+        <h3 id="name-ipv4-and-dual-stack-operati">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-ipv4-and-dual-stack-operati" class="section-name selfRef">IPv4 and Dual-Stack Operation</a>
+        </h3>
+<p id="section-3.4-1">ULD is designed primarily for IPv6 operation: Infrastructure server discovery uses IPv6 Router Advertisements, and clients connect to the server's IPv6 link-local address. However, dual-stack mDNS interoperability is required to ensure that services on IPv4-only devices remain discoverable through the Discovery Proxy, and services on dual-stack ULD clients can be discovered over IPv4.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<p id="section-3.4-2">A ULD server <span class="bcp14">MUST</span> therefore participate in mDNS on both the IPv6 multicast address (FF02::FB) and the IPv4 multicast address (224.0.0.251), unless deployed in an IPv6-only environment.<a href="#section-3.4-2" class="pilcrow">¶</a></p>
+<p id="section-3.4-3">A ULD server <span class="bcp14">SHOULD</span> also accept ULD traffic over IPv4, and clients <span class="bcp14">MAY</span> address ULD traffic to an on-link IPv4 address of the server. Even when doing so, clients <span class="bcp14">MUST</span> use the server's IPv6 link-local address for the tiebreaker comparison defined in <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>; this ensures all clients converge on the same server regardless of transport. If the preferred server is not reachable over IPv4, an IPv4-only client <span class="bcp14">MUST</span> fall back to mDNS. As the RA-based discovery mechanism is IPv6-only, an IPv4-only client discovers all servers, including the infrastructure server, via mDNS.<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<p id="section-3.4-4">On IPv6, ULD restricts access to .local to on-link devices by requiring link-local addresses (see <a href="#transports" class="auto internal xref">Section 3.1</a>). This does not carry over to IPv4, because IPv4 hosts do not usually have an IPv4 link-local address <span>[<a href="#RFC3927" class="cite xref">RFC3927</a>]</span> when a routable address is configured on the same interface. ULD therefore uses ordinary on-link IPv4 addresses and establishes link-locality explicitly. ULD messages sent over IPv4 UDP, by clients and servers alike, <span class="bcp14">MUST</span> be sent with an IP TTL of 255, following the Generalized TTL Security Mechanism <span>[<a href="#RFC5082" class="cite xref">RFC5082</a>]</span>. This is necessary because an on-link source address can be spoofed by an off-link attacker injecting UDP requests, such as SRP Updates, that require no response. Over TCP (including TLS), the three-way handshake already prevents such spoofing, so IPv4-only clients that cannot control the IP TTL can use TCP instead.<a href="#section-3.4-4" class="pilcrow">¶</a></p>
+<p id="section-3.4-5">A server that accepts ULD traffic over IPv4:<a href="#section-3.4-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.4-6.1">
+            <p id="section-3.4-6.1.1"><span class="bcp14">MUST</span> silently discard requests for ".local." received over IPv4 UDP with an IP TTL less than 255.<a href="#section-3.4-6.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-6.2">
+            <p id="section-3.4-6.2.1"><span class="bcp14">MUST NOT</span> accept TCP Fast Open <span>[<a href="#RFC7413" class="cite xref">RFC7413</a>]</span> payloads on IPv4 connections that do not use TLS, extending the corresponding requirement for SRP Updates (Section 6.1 of <span>[<a href="#RFC9665" class="cite xref">RFC9665</a>]</span>) to all requests.<a href="#section-3.4-6.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-6.3">
+            <p id="section-3.4-6.3.1"><span class="bcp14">MUST</span> refuse other IPv4 requests for ".local." with RCODE 5 (REFUSED) unless the source address is an IPv4 link-local address <span>[<a href="#RFC3927" class="cite xref">RFC3927</a>]</span> or falls within a directly-connected subnet of the receiving interface.<a href="#section-3.4-6.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-6.4">
+            <p id="section-3.4-6.4.1"><span class="bcp14">MUST</span> send traffic destined for IPv4 link-local addresses directly on the receiving interface (Section 2.6.2 of <span>[<a href="#RFC3927" class="cite xref">RFC3927</a>]</span>), even if it has no IPv4 link-local address of its own.<a href="#section-3.4-6.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="operational-considerations">
+<section id="section-4">
+      <h2 id="name-operational-considerations">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<p id="section-4-1">The ideal deployment state for ULD is a single infrastructure server on each link, providing streamlined discovery for all clients.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">A device that implements ULD <span class="bcp14">MAY</span> provide ULD service by default. Unless it qualifies as an infrastructure server (see below), it advertises as an ad-hoc server with a priority as described in <a href="#priority" class="auto internal xref">Section 3.3.1.2</a>. A device <span class="bcp14">SHOULD</span> only provide ad-hoc ULD service if it is expected to remain available on the link for extended periods (e.g. because it is mains-powered and does not normally sleep), and has sufficient resources to serve all clients on the link.<a href="#section-4-2" class="pilcrow">¶</a></p>
+<p id="section-4-3">In managed networks, the infrastructure ULD server designation <span class="bcp14">MUST</span> be enabled via explicit configuration by the network operator. Where multiple managed routers are present on a link, the operator <span class="bcp14">MUST</span> ensure that at most one infrastructure server is advertised via the ULD Server RA option (<a href="#ra-option" class="auto internal xref">Section 3.3.2</a>). Where the infrastructure server is designated by a router other than the server itself, the operator <span class="bcp14">MUST</span> also configure the server to operate as an infrastructure server, so that it advertises priority 0 (<a href="#priority" class="auto internal xref">Section 3.3.1.2</a>).<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">In unmanaged networks such as home networks, CE routers <span>[<a href="#RFC7084" class="cite xref">RFC7084</a>]</span> are typically autonomously operating devices that form the basis for the network infrastructure. A CE router that provides ULD <span class="bcp14">SHOULD</span> claim infrastructure status by default, since it is already the de facto infrastructure for the link. Indications that a device is serving in this role include being the default router (sending RAs with nonzero Router Lifetime) and providing services such as DHCPv4 that are inherently singleton on the link. A device that is not clearly the primary gateway for the link <span class="bcp14">MUST NOT</span> claim infrastructure status without explicit configuration.<a href="#section-4-4" class="pilcrow">¶</a></p>
+<p id="section-4-5">Note that Homenet <span>[<a href="#RFC7788" class="cite xref">RFC7788</a>]</span> does not define a "primary router" designation — it uses a distributed model with no single designated device. ULD's "one infrastructure server" assumption does not align well with this architecture. In Homenet networks, ULD servers may need to operate in ad-hoc mode, or Homenet could be extended to elect a ULD infrastructure server.<a href="#section-4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="snac-router-considerations">
+<section id="section-5">
+      <h2 id="name-snac-router-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-snac-router-considerations" class="section-name selfRef">SNAC Router Considerations</a>
+      </h2>
+<p id="section-5-1">TODO: The AdProxy and DiscProxy components of the SNAC router could use ULD, and the device itself can host a ULD server.<a href="#section-5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-6">
+      <h2 id="name-security-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-6-1">TODO<a href="#section-6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="domain-name-reservation-considerations">
+<section id="section-7">
+      <h2 id="name-domain-name-reservation-con">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-domain-name-reservation-con" class="section-name selfRef">Domain Name Reservation Considerations</a>
+      </h2>
+<p id="section-7-1">The considerations set out in <span>[<a href="#RFC6762" class="cite xref">RFC6762</a>]</span> for handling of names within the ".local." domain continue to apply.
+Name resolution APIs and libraries <span class="bcp14">SHOULD</span> continue to recognize .local names as special
+and <span class="bcp14">SHOULD NOT</span> send queries for these names to their configured (unicast) caching DNS server,
+unless that server is also the ULD server for the link in question.<a href="#section-7-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-8">
+      <h2 id="name-iana-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="service-name-registration">
+<section id="section-8.1">
+        <h3 id="name-service-name-registration">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-service-name-registration" class="section-name selfRef">Service Name Registration</a>
+        </h3>
+<p id="section-8.1-1">IANA is requested to add the following entry to the "Service Name and Transport Protocol Port Number Registry" <span>[<a href="#IANA-SRV" class="cite xref">IANA-SRV</a>]</span>, using the fields required by Section 8.1.1 of <span>[<a href="#RFC6335" class="cite xref">RFC6335</a>]</span>:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-1">
+          <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Field Name</th>
+              <th class="text-left" rowspan="1" colspan="1">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Service Name</td>
+              <td class="text-left" rowspan="1" colspan="1">uld</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Transport Protocol</td>
+              <td class="text-left" rowspan="1" colspan="1">tcp</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Assignee</td>
+              <td class="text-left" rowspan="1" colspan="1">IESG &lt;iesg@ietf.org&gt;</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Contact</td>
+              <td class="text-left" rowspan="1" colspan="1">IETF Chair &lt;chair@ietf.org&gt;</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Description</td>
+              <td class="text-left" rowspan="1" colspan="1">Unicast Local Discovery</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Reference</td>
+              <td class="text-left" rowspan="1" colspan="1">This document</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Port Number</td>
+              <td class="text-left" rowspan="1" colspan="1">None</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Assignment Notes</td>
+              <td class="text-left" rowspan="1" colspan="1">Defined TXT keys: v, pri, seq</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="iana-nd-option">
+<section id="section-8.2">
+        <h3 id="name-ipv6-neighbor-discovery-opt">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-ipv6-neighbor-discovery-opt" class="section-name selfRef">IPv6 Neighbor Discovery Option</a>
+        </h3>
+<p id="section-8.2-1">IANA is requested to assign a new IPv6 Neighbor Discovery option type for the ULD Server Option in the "IPv6 Neighbor Discovery Option Formats" registry <span>[<a href="#IANA-ICMP6" class="cite xref">IANA-ICMP6</a>]</span>:<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-2">
+          <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Description</th>
+              <th class="text-left" rowspan="1" colspan="1">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">TBD</td>
+              <td class="text-left" rowspan="1" colspan="1">ULD Server Option</td>
+              <td class="text-left" rowspan="1" colspan="1">This document</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-9">
+      <h2 id="name-references">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-9.1">
+        <h3 id="name-normative-references">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.ietf-dnssd-advertising-proxy">[I-D.ietf-dnssd-advertising-proxy]</dt>
+        <dd>
+<span class="refAuthor">Cheshire, S.</span>, <span class="refAuthor">Lemon, T.</span>, and <span class="refAuthor">E. Dijk</span>, <span class="refTitle">"Advertising Proxy for DNS-SD Service Registration Protocol"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dnssd-advertising-proxy-07</span>, <time datetime="2026-11-16" class="refDate">16 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-advertising-proxy-07">https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-advertising-proxy-07</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-dnssd-tsr">[I-D.ietf-dnssd-tsr]</dt>
+        <dd>
+<span class="refAuthor">Lemon, T.</span> and <span class="refAuthor">E. Dijk</span>, <span class="refTitle">"Multicast DNS conflict resolution using the Time Since Received (TSR) EDNS option"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dnssd-tsr-04</span>, <time datetime="2026-10-31" class="refDate">31 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-tsr-04">https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-tsr-04</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC1034">[RFC1034]</dt>
+        <dd>
+<span class="refAuthor">Mockapetris, P.</span>, <span class="refTitle">"Domain names - concepts and facilities"</span>, <span class="seriesInfo">STD 13</span>, <span class="seriesInfo">RFC 1034</span>, <span class="seriesInfo">DOI 10.17487/RFC1034</span>, <time datetime="1987-11" class="refDate">November 1987</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc1034">https://www.rfc-editor.org/rfc/rfc1034</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC1035">[RFC1035]</dt>
+        <dd>
+<span class="refAuthor">Mockapetris, P.</span>, <span class="refTitle">"Domain names - implementation and specification"</span>, <span class="seriesInfo">STD 13</span>, <span class="seriesInfo">RFC 1035</span>, <span class="seriesInfo">DOI 10.17487/RFC1035</span>, <time datetime="1987-11" class="refDate">November 1987</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc1035">https://www.rfc-editor.org/rfc/rfc1035</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3927">[RFC3927]</dt>
+        <dd>
+<span class="refAuthor">Cheshire, S.</span>, <span class="refAuthor">Aboba, B.</span>, and <span class="refAuthor">E. Guttman</span>, <span class="refTitle">"Dynamic Configuration of IPv4 Link-Local Addresses"</span>, <span class="seriesInfo">RFC 3927</span>, <span class="seriesInfo">DOI 10.17487/RFC3927</span>, <time datetime="2005-05" class="refDate">May 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3927">https://www.rfc-editor.org/rfc/rfc3927</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4861">[RFC4861]</dt>
+        <dd>
+<span class="refAuthor">Narten, T.</span>, <span class="refAuthor">Nordmark, E.</span>, <span class="refAuthor">Simpson, W.</span>, and <span class="refAuthor">H. Soliman</span>, <span class="refTitle">"Neighbor Discovery for IP version 6 (IPv6)"</span>, <span class="seriesInfo">RFC 4861</span>, <span class="seriesInfo">DOI 10.17487/RFC4861</span>, <time datetime="2007-09" class="refDate">September 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4861">https://www.rfc-editor.org/rfc/rfc4861</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6335">[RFC6335]</dt>
+        <dd>
+<span class="refAuthor">Cotton, M.</span>, <span class="refAuthor">Eggert, L.</span>, <span class="refAuthor">Touch, J.</span>, <span class="refAuthor">Westerlund, M.</span>, and <span class="refAuthor">S. Cheshire</span>, <span class="refTitle">"Internet Assigned Numbers Authority (IANA) Procedures for the Management of the Service Name and Transport Protocol Port Number Registry"</span>, <span class="seriesInfo">BCP 165</span>, <span class="seriesInfo">RFC 6335</span>, <span class="seriesInfo">DOI 10.17487/RFC6335</span>, <time datetime="2011-08" class="refDate">August 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6335">https://www.rfc-editor.org/rfc/rfc6335</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6762">[RFC6762]</dt>
+        <dd>
+<span class="refAuthor">Cheshire, S.</span> and <span class="refAuthor">M. Krochmal</span>, <span class="refTitle">"Multicast DNS"</span>, <span class="seriesInfo">RFC 6762</span>, <span class="seriesInfo">DOI 10.17487/RFC6762</span>, <time datetime="2013-02" class="refDate">February 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6762">https://www.rfc-editor.org/rfc/rfc6762</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6763">[RFC6763]</dt>
+        <dd>
+<span class="refAuthor">Cheshire, S.</span> and <span class="refAuthor">M. Krochmal</span>, <span class="refTitle">"DNS-Based Service Discovery"</span>, <span class="seriesInfo">RFC 6763</span>, <span class="seriesInfo">DOI 10.17487/RFC6763</span>, <time datetime="2013-02" class="refDate">February 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6763">https://www.rfc-editor.org/rfc/rfc6763</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7084">[RFC7084]</dt>
+        <dd>
+<span class="refAuthor">Singh, H.</span>, <span class="refAuthor">Beebee, W.</span>, <span class="refAuthor">Donley, C.</span>, and <span class="refAuthor">B. Stark</span>, <span class="refTitle">"Basic Requirements for IPv6 Customer Edge Routers"</span>, <span class="seriesInfo">RFC 7084</span>, <span class="seriesInfo">DOI 10.17487/RFC7084</span>, <time datetime="2013-11" class="refDate">November 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7084">https://www.rfc-editor.org/rfc/rfc7084</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7858">[RFC7858]</dt>
+        <dd>
+<span class="refAuthor">Hu, Z.</span>, <span class="refAuthor">Zhu, L.</span>, <span class="refAuthor">Heidemann, J.</span>, <span class="refAuthor">Mankin, A.</span>, <span class="refAuthor">Wessels, D.</span>, and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Specification for DNS over Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 7858</span>, <span class="seriesInfo">DOI 10.17487/RFC7858</span>, <time datetime="2016-05" class="refDate">May 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7858">https://www.rfc-editor.org/rfc/rfc7858</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8310">[RFC8310]</dt>
+        <dd>
+<span class="refAuthor">Dickinson, S.</span>, <span class="refAuthor">Gillmor, D.</span>, and <span class="refAuthor">T. Reddy</span>, <span class="refTitle">"Usage Profiles for DNS over TLS and DNS over DTLS"</span>, <span class="seriesInfo">RFC 8310</span>, <span class="seriesInfo">DOI 10.17487/RFC8310</span>, <time datetime="2018-03" class="refDate">March 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8310">https://www.rfc-editor.org/rfc/rfc8310</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8490">[RFC8490]</dt>
+        <dd>
+<span class="refAuthor">Bellis, R.</span>, <span class="refAuthor">Cheshire, S.</span>, <span class="refAuthor">Dickinson, J.</span>, <span class="refAuthor">Dickinson, S.</span>, <span class="refAuthor">Lemon, T.</span>, and <span class="refAuthor">T. Pusateri</span>, <span class="refTitle">"DNS Stateful Operations"</span>, <span class="seriesInfo">RFC 8490</span>, <span class="seriesInfo">DOI 10.17487/RFC8490</span>, <time datetime="2019-03" class="refDate">March 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8490">https://www.rfc-editor.org/rfc/rfc8490</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8765">[RFC8765]</dt>
+        <dd>
+<span class="refAuthor">Pusateri, T.</span> and <span class="refAuthor">S. Cheshire</span>, <span class="refTitle">"DNS Push Notifications"</span>, <span class="seriesInfo">RFC 8765</span>, <span class="seriesInfo">DOI 10.17487/RFC8765</span>, <time datetime="2020-06" class="refDate">June 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8765">https://www.rfc-editor.org/rfc/rfc8765</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8766">[RFC8766]</dt>
+        <dd>
+<span class="refAuthor">Cheshire, S.</span>, <span class="refTitle">"Discovery Proxy for Multicast DNS-Based Service Discovery"</span>, <span class="seriesInfo">RFC 8766</span>, <span class="seriesInfo">DOI 10.17487/RFC8766</span>, <time datetime="2020-06" class="refDate">June 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8766">https://www.rfc-editor.org/rfc/rfc8766</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9665">[RFC9665]</dt>
+      <dd>
+<span class="refAuthor">Lemon, T.</span> and <span class="refAuthor">S. Cheshire</span>, <span class="refTitle">"Service Registration Protocol for DNS-Based Service Discovery"</span>, <span class="seriesInfo">RFC 9665</span>, <span class="seriesInfo">DOI 10.17487/RFC9665</span>, <time datetime="2025-06" class="refDate">June 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9665">https://www.rfc-editor.org/rfc/rfc9665</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-9.2">
+        <h3 id="name-informative-references">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.ietf-dnssd-srp-replication">[I-D.ietf-dnssd-srp-replication]</dt>
+        <dd>
+<span class="refAuthor">Lemon, T.</span>, <span class="refAuthor">Keshavarzian, A.</span>, and <span class="refAuthor">J. Hui</span>, <span class="refTitle">"Automatic Replication of DNS-SD Service Registration Protocol Zones"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dnssd-srp-replication-02</span>, <time datetime="2024-03-04" class="refDate">4 March 2024</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-srp-replication-02">https://datatracker.ietf.org/doc/html/draft-ietf-dnssd-srp-replication-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-snac-simple">[I-D.ietf-snac-simple]</dt>
+        <dd>
+<span class="refAuthor">Lemon, T.</span>, <span class="refAuthor">Hui, J.</span>, and <span class="refAuthor">E. Dijk</span>, <span class="refTitle">"Automatically Connecting Stub Networks to Unmanaged Infrastructure"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-snac-simple-14</span>, <time datetime="2026-11-11" class="refDate">11 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-snac-simple-14">https://datatracker.ietf.org/doc/html/draft-ietf-snac-simple-14</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA-ICMP6">[IANA-ICMP6]</dt>
+        <dd>
+<span class="refAuthor">Internet Assigned Numbers Authority (IANA)</span>, <span class="refTitle">"Internet Control Message Protocol version 6 (ICMPv6) Parameters"</span>, <span>&lt;<a href="https://www.iana.org/assignments/icmpv6-parameters">https://www.iana.org/assignments/icmpv6-parameters</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA-SRV">[IANA-SRV]</dt>
+        <dd>
+<span class="refAuthor">Internet Assigned Numbers Authority (IANA)</span>, <span class="refTitle">"Service Name and Transport Protocol Port Number Registry"</span>, <span>&lt;<a href="https://www.iana.org/assignments/service-names-port-numbers">https://www.iana.org/assignments/service-names-port-numbers</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2308">[RFC2308]</dt>
+        <dd>
+<span class="refAuthor">Andrews, M.</span>, <span class="refTitle">"Negative Caching of DNS Queries (DNS NCACHE)"</span>, <span class="seriesInfo">RFC 2308</span>, <span class="seriesInfo">DOI 10.17487/RFC2308</span>, <time datetime="1998-03" class="refDate">March 1998</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2308">https://www.rfc-editor.org/rfc/rfc2308</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5082">[RFC5082]</dt>
+        <dd>
+<span class="refAuthor">Gill, V.</span>, <span class="refAuthor">Heasley, J.</span>, <span class="refAuthor">Meyer, D.</span>, <span class="refAuthor">Savola, P., Ed.</span>, and <span class="refAuthor">C. Pignataro</span>, <span class="refTitle">"The Generalized TTL Security Mechanism (GTSM)"</span>, <span class="seriesInfo">RFC 5082</span>, <span class="seriesInfo">DOI 10.17487/RFC5082</span>, <time datetime="2007-10" class="refDate">October 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5082">https://www.rfc-editor.org/rfc/rfc5082</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6105">[RFC6105]</dt>
+        <dd>
+<span class="refAuthor">Levy-Abegnoli, E.</span>, <span class="refAuthor">Van de Velde, G.</span>, <span class="refAuthor">Popoviciu, C.</span>, and <span class="refAuthor">J. Mohacsi</span>, <span class="refTitle">"IPv6 Router Advertisement Guard"</span>, <span class="seriesInfo">RFC 6105</span>, <span class="seriesInfo">DOI 10.17487/RFC6105</span>, <time datetime="2011-02" class="refDate">February 2011</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6105">https://www.rfc-editor.org/rfc/rfc6105</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7413">[RFC7413]</dt>
+        <dd>
+<span class="refAuthor">Cheng, Y.</span>, <span class="refAuthor">Chu, J.</span>, <span class="refAuthor">Radhakrishnan, S.</span>, and <span class="refAuthor">A. Jain</span>, <span class="refTitle">"TCP Fast Open"</span>, <span class="seriesInfo">RFC 7413</span>, <span class="seriesInfo">DOI 10.17487/RFC7413</span>, <time datetime="2014-12" class="refDate">December 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7413">https://www.rfc-editor.org/rfc/rfc7413</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7788">[RFC7788]</dt>
+      <dd>
+<span class="refAuthor">Stenberg, M.</span>, <span class="refAuthor">Barth, S.</span>, and <span class="refAuthor">P. Pfister</span>, <span class="refTitle">"Home Networking Control Protocol"</span>, <span class="seriesInfo">RFC 7788</span>, <span class="seriesInfo">DOI 10.17487/RFC7788</span>, <time datetime="2016-04" class="refDate">April 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7788">https://www.rfc-editor.org/rfc/rfc7788</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="local-zone">
+<section id="appendix-A">
+      <h2 id="name-choice-of-local-domain">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-choice-of-local-domain" class="section-name selfRef">Choice of Local Domain</a>
+      </h2>
+<p id="appendix-A-1">To make ULD a drop-in replacement for mDNS, a client querying a ULD server must see the same records it would have seen via mDNS, and a device advertising services via the ULD server must be discoverable as if it was advertising those services via mDNS. In other words, the ULD zone must have the same semantics as the ".local." namespace for that link.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-2">Indeed, when users or applications reference names in .local, their intent is generally semantic: to find or resolve services on the local link, not to trigger the use of the Multicast DNS protocol specifically. Because of this, the intended adoption path for ULD is for resolver libraries to use it transparently as the resolution mechanism for .local when a ULD server is available, requiring no changes to most applications.<a href="#appendix-A-2" class="pilcrow">¶</a></p>
+<p id="appendix-A-3">So while a new locally-served special-use domain could be defined for ULD on the wire, this would create two namespaces with identical content and semantics, and would require implementations and libraries to map between them. It would also contradict the insight that .local is about semantics rather than implementation, further discouraging the intended adoption path. Instead, ULD directly uses the .local zone defined by mDNS.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="why-ad-hoc">
+<section id="appendix-B">
+      <h2 id="name-rationale-for-supporting-ad">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-rationale-for-supporting-ad" class="section-name selfRef">Rationale for Supporting Ad-Hoc Servers</a>
+      </h2>
+<p id="appendix-B-1">From the point of view of a ULD client, the simplest deployment would be one where the network's DNS resolver also provides ULD. The client already sends all DNS queries to this resolver, so queries for names in .local could simply be handled alongside all other queries at the same endpoint. Many real-world networks are in fact structured in a way that would support this: In home networks, the CE Router <span>[<a href="#RFC7084" class="cite xref">RFC7084</a>]</span> typically acts as a DNS forwarder, DHCP server, and IPv6 router for the local link. The same architecture extends to many small and medium enterprise networks, where a single site gateway commonly provides these services across multiple network segments (VLANs), making it a natural deployment point for ULD across the entire site.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">However, adding ULD support to existing network infrastructure requires firmware updates to devices such as CE routers and site gateways, which may not happen quickly across the installed base. Meanwhile, SNAC routers <span>[<a href="#I-D.ietf-snac-simple" class="cite xref">I-D.ietf-snac-simple</a>]</span> and similar devices already implement all the components needed for ULD (SRP registrar, Advertising Proxy, Discovery Proxy) and are typically updated more frequently. To enable ULD deployment in the near term, it is therefore important to support a mode of operation where such devices can offer ULD service on an ad-hoc basis.<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<p id="appendix-B-3">Supporting ad-hoc ULD servers means that clients must be able to discover and select among them, directing .local queries to the ULD server while sending other DNS queries to the configured resolver. This adds complexity, but also enables deployment in networks where the DNS resolver is an off-link service that cannot provide ULD; this is a common configuration in more complex enterprise networks.<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="convergence">
+<section id="appendix-C">
+      <h2 id="name-convergence-on-a-preferred-">
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-convergence-on-a-preferred-" class="section-name selfRef">Convergence on a Preferred Server</a>
+      </h2>
+<p id="appendix-C-1">At first glance, multiple ULD servers on a link would seem to provide workable service through their mDNS proxies: Services registered on one server would become visible through others via the Advertising Proxy and Discovery Proxy. However, name conflict resolution breaks down in this configuration. If two clients were to register the same name on different servers, both SRP servers would accept the registration, and the resulting conflict would only manifest at the mDNS layer, where it may persist unresolved or be resolved silently and incorrectly, but in both cases without feedback to either client.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-2">This can be addressed either through server-to-server replication of registrations <span>[<a href="#I-D.ietf-dnssd-srp-replication" class="cite xref">I-D.ietf-dnssd-srp-replication</a>]</span>, or by having all clients converge on the same server — that is, all clients independently select the same server using a deterministic priority mechanism. ULD takes the latter approach: since its target deployment state is a stable infrastructure server per link, the added complexity of replication is not warranted.<a href="#appendix-C-2" class="pilcrow">¶</a></p>
+<p id="appendix-C-3">Convergence also needs to be maintained over time: Ad-hoc servers in particular can appear and disappear at any time, and an infrastructure server may become available after clients have already begun using an ad-hoc server. If discovery were a one-time process, clients performing it at different times could observe different sets of available servers and make different server choices, breaking convergence. Therefore, discovery of ULD servers must be an ongoing process: Clients need to monitor the availability of their chosen server, discover newly available servers, and migrate to a higher-priority server when one appears.<a href="#appendix-C-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sequence-rationale">
+<section id="appendix-D">
+      <h2 id="name-rationale-for-sequence-numb">
+<a href="#appendix-D" class="section-number selfRef">Appendix D. </a><a href="#name-rationale-for-sequence-numb" class="section-name selfRef">Rationale for Sequence Number Rules</a>
+      </h2>
+<p id="appendix-D-1">Every change of the preferred server causes migration work for clients. The sequence number rules specified in <a href="#sequence" class="auto internal xref">Section 3.3.1.3</a> enable clients to prefer the oldest server of a given version and priority, i.e. the one that has been available the longest, so that a new server appearing does not cause migration. The rules work within three constraints: every client must derive the same order from the DNS-SD advertisements alone; a server's value must stay fixed while it runs, so that a change signals a restart; and servers cannot be assumed to have synchronized clocks or persistent state, which rules out advertising a start time.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
+<p id="appendix-D-2">The basic scheme is similar to a Lamport clock: a starting server chooses a value one step past the newest value it sees. As long as every server sees the others when it starts, the values form a single "run" of closely spaced values, and the largest gap is the remainder of the ring, between the newest and the oldest server. Because each restart moves the newest value forward, the run moves around the ring of size D over the lifetime of the network. Finding the oldest server by the largest gap rather than by absolute value means that this movement, including wrapping past D, does not affect the result. The random component R in each step serves restart detection: without it, a restarting newest server would choose its predecessor's value + 1, i.e. exactly its own previous value. R reduces this to a probability of 1 in 65536. D = 2^32 leaves ample room for steps of this size while keeping values within a common integer size.<a href="#appendix-D-2" class="pilcrow">¶</a></p>
+<p id="appendix-D-3">The ranking is not entirely stable: the oldest designation can move to a different server while the server that previously held it is still present. Because ranks are measured from the oldest server, such a <em>spurious re-ranking</em> changes every server's rank. It causes an unnecessary migration if it changes the preferred server, but is otherwise harmless. The rules and the choice of parameters aim to make spurious re-rankings rare, and in particular to avoid networks in which they occur persistently.<a href="#appendix-D-3" class="pilcrow">¶</a></p>
+<p id="appendix-D-4">The oldest server is the one at the end of the largest gap, so a spurious re-ranking means that a different gap has become the largest without the oldest server departing. This can happen in two ways: A departure can merge the two gaps adjacent to the departing server into one that exceeds the largest gap. Alternatively, a starting server can choose a value inside the largest gap that is close enough to its end to make that server itself the oldest. Within a single run, neither is a practical concern: a starting server places itself at the start of the largest gap, and it takes at least tens of thousands of restarts (while a subset of servers stays up) for another gap to grow comparably large. Spurious re-rankings therefore mainly occur after servers have chosen their values without seeing each other, in which case they choose from the range 0-W. This happens in two situations, which W affects in opposite directions:<a href="#appendix-D-4" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-D-5">
+<li id="appendix-D-5.1">
+          <p id="appendix-D-5.1.1">Simultaneous start: All servers start at the same time, e.g. after a power outage, and choose values scattered across the range, which can leave several large gaps of similar size. A smaller W is better here: the gaps within the range add up to at most W, while the gap spanning the rest of the ring is at least D - W. If W is at most D/2, merging gaps through departures cannot overtake the largest gap, and only the departure of the oldest server itself changes the designation. Above D/2 this is no longer guaranteed, and the chance of competing gaps grows gradually with W.<a href="#appendix-D-5.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-D-5.2">
+          <p id="appendix-D-5.2.1">Lone start: A single server fails to discover the existing servers when it starts, e.g. because of packet loss during discovery or a temporary network partition. Once the other servers become visible, it is designated oldest if its value fell in the half of the largest gap that precedes the oldest server, which causes a spurious re-ranking. That is roughly half the ring, so averaged over all positions of the run this happens half the time, whatever W is. What W determines is how much of the range 0-W can lie in that half. If W is at most D/2, the whole range can lie inside it, so that in some networks nearly every lone start causes a spurious re-ranking. If W is larger than D/2, the range is longer than half the ring, so it cannot lie entirely inside that half, and the probability is at most D/(2W). Joining previously separate links has a similar effect to a lone start, except that the clients on one of the links have to migrate in any case.<a href="#appendix-D-5.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+<p id="appendix-D-6">The choice of W = 3/4 D is a compromise between the two cases. It limits the probability of a spurious re-ranking on a lone start to at most 2/3, wherever the run has moved. (A larger D would not help, because a W of at most D/2 would still leave some networks in which nearly every lone start causes a spurious re-ranking.) A simultaneous start leaves a gap of at least D/4 spanning the rest of the ring, which is usually still the largest.<a href="#appendix-D-6" class="pilcrow">¶</a></p>
+<p id="appendix-D-7">After a simultaneous start, a lone start, or the joining of links, values can end up scattered, with several gaps of similar size. In that state, a departure can easily merge two gaps into one that exceeds the largest. The split rule aims to keep every gap other than the largest below half the size of the largest, so that this cannot happen. It gives up exact age order among the other servers, but does not change which server is designated oldest, and therefore leaves the ranks of existing servers unchanged. The exception to the split rule ensures that a split does not itself cause a migration.<a href="#appendix-D-7" class="pilcrow">¶</a></p>
+<p id="appendix-D-8">Ranks are computed over all servers on the link rather than separately for each version and priority. A starting server therefore only needs to discover some existing server, of any version or priority, to choose a value within the existing run instead of from the range 0-W. This also keeps servers of the same type that restart together, e.g. after a software update, within the existing run. Ranking per priority would make lone starts more likely, and would require a server to choose a new sequence number if it changes its priority.<a href="#appendix-D-8" class="pilcrow">¶</a></p>
+<p id="appendix-D-9">Persisting the previous sequence number gives a server information about its position relative to the other servers. A server that restarts alone at its previous value + 1 lands within the existing run rather than at a random position, which avoids most spurious re-rankings from lone starts. Servers that persist their values also keep their relative order across a simultaneous restart, so their values do not become scattered. Their restarts are always detectable as well.<a href="#appendix-D-9" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-E">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-E-1">TODO acknowledge.<a href="#appendix-E-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-F">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Ted Lemon</span></div>
+<div dir="auto" class="left"><span class="org">Apple Inc.</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:mellon@fugue.com" class="email">mellon@fugue.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Karsten Sperling</span></div>
+<div dir="auto" class="left"><span class="org">Apple Inc.</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:ksperling@apple.com" class="email">ksperling@apple.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
