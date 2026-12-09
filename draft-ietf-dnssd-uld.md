@@ -151,7 +151,7 @@ Because the .local zone is link-scoped, clients MUST only include address record
 
 A ULD server MUST answer authoritatively for queries in ".local." and MUST support both standard DNS queries (over UDP, TCP, or TLS) and DNS Push Notifications {{!RFC8765}} (over TLS using DSO {{!RFC8490}}).
 
-The server draws on two sources: its authoritative zone (containing SRP-registered services) and the Discovery Proxy (reflecting services advertised via mDNS). Because ULD uses .local for both its zone and mDNS interactions, the Discovery Proxy operates without name rewriting or text-encoding translation — mDNS records are served to unicast clients with names unchanged. This is in contrast to deployments where a Discovery Proxy rewrites names between a delegated subdomain and .local as described in Section 5.5 of {{!RFC8766}}.
+The server draws on two sources: its authoritative zone (containing SRP-registered services) and the Discovery Proxy (reflecting services advertised via mDNS). Because ULD uses .local for both its zone and mDNS interactions, the Discovery Proxy operates without name rewriting or text-encoding translation: mDNS records are served to unicast clients with names unchanged. This is in contrast to deployments where a Discovery Proxy rewrites names between a delegated subdomain and .local as described in Section 5.5 of {{!RFC8766}}.
 
 Since records matching a query could be shared, by default the server MUST answer from the union of both sources: for a given query it returns the matching records from the zone together with the matching records from the Discovery Proxy; a DNS Push subscription MUST likewise reflect changes from both sources, even when initial results came from only one.
 
@@ -335,7 +335,7 @@ On IPv6, ULD restricts access to .local to on-link devices by requiring link-loc
 
 A server that accepts ULD traffic over IPv4:
 
-- MUST silently discard requests for ".local." received over IPv4 UDP with an IP TTL less than 255.
+- MUST silently discard requests for ".local." received over IPv4 UDP with an IP TTL less than 255.
 - MUST NOT accept TCP Fast Open {{?RFC7413}} payloads on IPv4 connections that do not use TLS, extending the corresponding requirement for SRP Updates (Section 6.1 of {{!RFC9665}}) to all requests.
 - MUST refuse other IPv4 requests for ".local." with RCODE 5 (REFUSED) unless the source address is an IPv4 link-local address {{!RFC3927}} or falls within a directly-connected subnet of the receiving interface.
 - MUST send traffic destined for IPv4 link-local addresses directly on the receiving interface (Section 2.6.2 of {{!RFC3927}}), even if it has no IPv4 link-local address of its own.
@@ -350,7 +350,7 @@ In managed networks, the infrastructure ULD server designation MUST be enabled v
 
 In unmanaged networks such as home networks, CE routers {{?RFC7084}} are typically autonomously operating devices that form the basis for the network infrastructure. A CE router that provides ULD SHOULD claim infrastructure status by default, since it is already the de facto infrastructure for the link. Indications that a device is serving in this role include being the default router (sending RAs with nonzero Router Lifetime) and providing services such as DHCPv4 that are inherently singleton on the link. A device that is not clearly the primary gateway for the link MUST NOT claim infrastructure status without explicit configuration.
 
-Note that Homenet {{?RFC7788}} does not define a "primary router" designation — it uses a distributed model with no single designated device. ULD's "one infrastructure server" assumption does not align well with this architecture. In Homenet networks, ULD servers may need to operate in ad-hoc mode, or Homenet could be extended to elect a ULD infrastructure server.
+Note that Homenet {{?RFC7788}} does not define a "primary router" designation; it uses a distributed model with no single designated device. ULD's "one infrastructure server" assumption does not align well with this architecture. In Homenet networks, ULD servers may need to operate in ad-hoc mode, or Homenet could be extended to elect a ULD infrastructure server.
 
 # SNAC Router Considerations
 
@@ -414,7 +414,7 @@ Supporting ad-hoc ULD servers means that clients must be able to discover and se
 
 At first glance, multiple ULD servers on a link would seem to provide workable service through their mDNS proxies: Services registered on one server would become visible through others via the Advertising Proxy and Discovery Proxy. However, name conflict resolution breaks down in this configuration. If two clients were to register the same name on different servers, both SRP servers would accept the registration, and the resulting conflict would only manifest at the mDNS layer, where it may persist unresolved or be resolved silently and incorrectly, but in both cases without feedback to either client.
 
-This can be addressed either through server-to-server replication of registrations {{?I-D.ietf-dnssd-srp-replication}}, or by having all clients converge on the same server — that is, all clients independently select the same server using a deterministic priority mechanism. ULD takes the latter approach: since its target deployment state is a stable infrastructure server per link, the added complexity of replication is not warranted.
+This can be addressed either through server-to-server replication of registrations {{?I-D.ietf-dnssd-srp-replication}}, or by having all clients independently converge on the same server using a deterministic priority mechanism. ULD takes the latter approach: since its target deployment state is a stable infrastructure server per link, the added complexity of replication is not warranted.
 
 Convergence also needs to be maintained over time: Ad-hoc servers in particular can appear and disappear at any time, and an infrastructure server may become available after clients have already begun using an ad-hoc server. If discovery were a one-time process, clients performing it at different times could observe different sets of available servers and make different server choices, breaking convergence. Therefore, discovery of ULD servers must be an ongoing process: Clients need to monitor the availability of their chosen server, discover newly available servers, and migrate to a higher-priority server when one appears.
 
