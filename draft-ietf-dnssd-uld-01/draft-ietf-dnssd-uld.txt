@@ -324,7 +324,7 @@ Table of Contents
    SRP-registered services) and the Discovery Proxy (reflecting services
    advertised via mDNS).  Because ULD uses .local for both its zone and
    mDNS interactions, the Discovery Proxy operates without name
-   rewriting or text-encoding translation — mDNS records are served to
+   rewriting or text-encoding translation: mDNS records are served to
    unicast clients with names unchanged.  This is in contrast to
    deployments where a Discovery Proxy rewrites names between a
    delegated subdomain and .local as described in Section 5.5 of
@@ -475,13 +475,13 @@ Table of Contents
    *  A TXT record for the service instance, containing
 
       -  a v key encoding the version of this specification implemented
-         by the server as a US-ASCII decimal number in the range 1-255
+         by the server as an ASCII decimal number in the range 1-255
          (see Section 3.3.1.1)
 
-      -  a pri key encoding the server's priority as a US-ASCII decimal
+      -  a pri key encoding the server's priority as an ASCII decimal
          number in the range 0-15 (see Section 3.3.1.2)
 
-      -  a seq key encoding the server's sequence number as a US-ASCII
+      -  a seq key encoding the server's sequence number as an ASCII
          decimal number in the range 0-4294967295 (see Section 3.3.1.3)
 
    *  At least one AAAA record for the server's hostname with a link-
@@ -874,7 +874,7 @@ Table of Contents
    without explicit configuration.
 
    Note that Homenet [RFC7788] does not define a "primary router"
-   designation — it uses a distributed model with no single designated
+   designation; it uses a distributed model with no single designated
    device.  ULD's "one infrastructure server" assumption does not align
    well with this architecture.  In Homenet networks, ULD servers may
    need to operate in ad-hoc mode, or Homenet could be extended to elect
@@ -999,11 +999,6 @@ Table of Contents
               Discovery", RFC 6763, DOI 10.17487/RFC6763, February 2013,
               <https://www.rfc-editor.org/rfc/rfc6763>.
 
-   [RFC7084]  Singh, H., Beebee, W., Donley, C., and B. Stark, "Basic
-              Requirements for IPv6 Customer Edge Routers", RFC 7084,
-              DOI 10.17487/RFC7084, November 2013,
-              <https://www.rfc-editor.org/rfc/rfc7084>.
-
    [RFC7858]  Hu, Z., Zhu, L., Heidemann, J., Mankin, A., Wessels, D.,
               and P. Hoffman, "Specification for DNS over Transport
               Layer Security (TLS)", RFC 7858, DOI 10.17487/RFC7858, May
@@ -1076,6 +1071,11 @@ Table of Contents
               Mohacsi, "IPv6 Router Advertisement Guard", RFC 6105,
               DOI 10.17487/RFC6105, February 2011,
               <https://www.rfc-editor.org/rfc/rfc6105>.
+
+   [RFC7084]  Singh, H., Beebee, W., Donley, C., and B. Stark, "Basic
+              Requirements for IPv6 Customer Edge Routers", RFC 7084,
+              DOI 10.17487/RFC7084, November 2013,
+              <https://www.rfc-editor.org/rfc/rfc7084>.
 
    [RFC7413]  Cheng, Y., Chu, J., Radhakrishnan, S., and A. Jain, "TCP
               Fast Open", RFC 7413, DOI 10.17487/RFC7413, December 2014,
@@ -1156,11 +1156,10 @@ Appendix C.  Convergence on a Preferred Server
 
    This can be addressed either through server-to-server replication of
    registrations [I-D.ietf-dnssd-srp-replication], or by having all
-   clients converge on the same server — that is, all clients
-   independently select the same server using a deterministic priority
-   mechanism.  ULD takes the latter approach: since its target
-   deployment state is a stable infrastructure server per link, the
-   added complexity of replication is not warranted.
+   clients independently converge on the same server using a
+   deterministic priority mechanism.  ULD takes the latter approach:
+   since its target deployment state is a stable infrastructure server
+   per link, the added complexity of replication is not warranted.
 
    Convergence also needs to be maintained over time: Ad-hoc servers in
    particular can appear and disappear at any time, and an
