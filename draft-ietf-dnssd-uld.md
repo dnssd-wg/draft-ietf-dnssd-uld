@@ -202,9 +202,9 @@ All active ULD servers MUST advertise their presence using mDNS, as a DNS-SD ser
 - A PTR record at `_uld._tcp.local.` pointing to the service instance name
 - An SRV record for the service instance, pointing to the server's hostname and port 53
 - A TXT record for the service instance, containing
-  - a `v` key encoding the version of this specification implemented by the server as a US-ASCII decimal number in the range 1-255 (see {{version}})
-  - a `pri` key encoding the server's priority as a US-ASCII decimal number in the range 0-15 (see {{priority}})
-  - a `seq` key encoding the server's sequence number as a US-ASCII decimal number in the range 0-4294967295 (see {{sequence}})
+  - a `v` key encoding the version of this specification implemented by the server as an ASCII decimal number in the range 1-255 (see {{version}})
+  - a `pri` key encoding the server's priority as an ASCII decimal number in the range 0-15 (see {{priority}})
+  - a `seq` key encoding the server's sequence number as an ASCII decimal number in the range 0-4294967295 (see {{sequence}})
 - At least one AAAA record for the server's hostname with a link-local IPv6 address
 - At least one A record for the server's hostname with an on-link IPv4 address, if the server accepts ULD traffic over IPv4 (see {{dual-stack}})
 
