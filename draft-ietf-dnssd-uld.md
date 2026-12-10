@@ -127,7 +127,9 @@ The following sections describe the architecture and operation of a ULD server o
 ~~~~
 {: #fig-architecture title="ULD Server Architecture"}
 
-A device serving multiple links (e.g. a CE router with multiple VLAN interfaces) conceptually maintains a separate ULD instance per link, each with its own .local zone; the server's link-local address on each interface inherently scopes queries to the correct zone. Selection of the preferred server is also per link: a client operating on multiple links performs discovery separately for each, and may use ULD on some links while falling back to mDNS on others.
+A device serving multiple links (e.g. a CE router with multiple VLAN interfaces) conceptually maintains a separate ULD instance per link, each with its own .local zone and server advertisement. Because ULD traffic is restricted to the local link ({{transports}}), the interface on which a request is received identifies the instance that handles it.
+
+Selection of the preferred server is also per link: a client operating on multiple links performs discovery separately for each (interpreting each link-local server address on the link on which it was learned), and may use ULD on some links while falling back to mDNS on others.
 
 ## Transports {#transports}
 
@@ -292,7 +294,7 @@ Lifetime:
 : 32-bit unsigned integer. The time in seconds, relative to the time the RA is received, after which the option is no longer valid. A value of zero means that the server is no longer advertised. The Lifetime is independent of the Router Lifetime in the RA header. Its value SHOULD by default be at least three times MaxRtrAdvInterval (Section 6.2.1 of {{!RFC4861}}), so that the advertisement survives the loss of individual RAs.
 
 Server Address:
-: The IPv6 link-local address of the server. If the A flag is not set, the server's address is the source address of the RA. In either case, the server address MUST be the numerically lowest link-local address the server advertises in its AAAA records, so that clients can use it directly to reach the server and for the tiebreaker comparison defined in {{client-behavior}}.
+: The IPv6 link-local address of the server. If the A flag is not set, the server's address is the source address of the RA. In either case, the server address MUST be the numerically lowest link-local address the server advertises in its AAAA records, so that clients can use it directly to reach the server and for the tiebreaker comparison defined in {{client-behavior}}. Receivers MUST ignore an option whose Server Address is not a link-local address.
 
 ### Client Behavior {#client-behavior}
 
