@@ -5,8 +5,8 @@
 DNSSD                                                           T. Lemon
 Internet-Draft                                               K. Sperling
 Updates: 6762, 8765 (if approved)                             Apple Inc.
-Intended status: Standards Track                         9 December 2026
-Expires: 12 June 2027
+Intended status: Standards Track                        11 December 2026
+Expires: 14 June 2027
 
 
         Providing Local Unicast DNS-SD Service on Infrastructure
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 12 June 2027.
+   This Internet-Draft will expire on 14 June 2027.
 
 Copyright Notice
 
@@ -264,11 +264,16 @@ Table of Contents
 
    A device serving multiple links (e.g. a CE router with multiple VLAN
    interfaces) conceptually maintains a separate ULD instance per link,
-   each with its own .local zone; the server's link-local address on
-   each interface inherently scopes queries to the correct zone.
+   each with its own .local zone and server advertisement.  Because ULD
+   traffic is restricted to the local link (Section 3.1), the interface
+   on which a request is received identifies the instance that handles
+   it.
+
    Selection of the preferred server is also per link: a client
-   operating on multiple links performs discovery separately for each,
-   and may use ULD on some links while falling back to mDNS on others.
+   operating on multiple links performs discovery separately for each
+   (interpreting each link-local server address on the link on which it
+   was learned), and may use ULD on some links while falling back to
+   mDNS on others.
 
 3.1.  Transports
 
@@ -694,6 +699,8 @@ Table of Contents
       lowest link-local address the server advertises in its AAAA
       records, so that clients can use it directly to reach the server
       and for the tiebreaker comparison defined in Section 3.3.3.
+      Receivers MUST ignore an option whose Server Address is not a
+      link-local address.
 
 3.3.3.  Client Behavior
 

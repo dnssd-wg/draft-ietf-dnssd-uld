@@ -1230,7 +1230,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Lemon &amp; Sperling</td>
-<td class="center">Expires 12 June 2027</td>
+<td class="center">Expires 14 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1246,12 +1246,12 @@ li > p:last-of-type:only-child {
 <a href="https://www.rfc-editor.org/rfc/rfc6762" class="eref">6762</a>, <a href="https://www.rfc-editor.org/rfc/rfc8765" class="eref">8765</a> (if approved)</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-09" class="published">9 December 2026</time>
+<time datetime="2026-12-11" class="published">11 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-12">12 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1304,7 +1304,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 12 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1589,7 +1589,8 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
 <a href="#name-uld-server-architecture" class="selfRef">ULD Server Architecture</a>
         </figcaption></figure>
 </div>
-<p id="section-3-6">A device serving multiple links (e.g. a CE router with multiple VLAN interfaces) conceptually maintains a separate ULD instance per link, each with its own .local zone; the server's link-local address on each interface inherently scopes queries to the correct zone. Selection of the preferred server is also per link: a client operating on multiple links performs discovery separately for each, and may use ULD on some links while falling back to mDNS on others.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<p id="section-3-6">A device serving multiple links (e.g. a CE router with multiple VLAN interfaces) conceptually maintains a separate ULD instance per link, each with its own .local zone and server advertisement. Because ULD traffic is restricted to the local link (<a href="#transports" class="auto internal xref">Section 3.1</a>), the interface on which a request is received identifies the instance that handles it.<a href="#section-3-6" class="pilcrow">¶</a></p>
+<p id="section-3-7">Selection of the preferred server is also per link: a client operating on multiple links performs discovery separately for each (interpreting each link-local server address on the link on which it was learned), and may use ULD on some links while falling back to mDNS on others.<a href="#section-3-7" class="pilcrow">¶</a></p>
 <div id="transports">
 <section id="section-3.1">
         <h3 id="name-transports">
@@ -1881,7 +1882,7 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
             <dd class="break"></dd>
 <dt id="section-3.3.2-7.13">Server Address:</dt>
             <dd style="margin-left: 1.5em" id="section-3.3.2-7.14">
-              <p id="section-3.3.2-7.14.1">The IPv6 link-local address of the server. If the A flag is not set, the server's address is the source address of the RA. In either case, the server address <span class="bcp14">MUST</span> be the numerically lowest link-local address the server advertises in its AAAA records, so that clients can use it directly to reach the server and for the tiebreaker comparison defined in <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>.<a href="#section-3.3.2-7.14.1" class="pilcrow">¶</a></p>
+              <p id="section-3.3.2-7.14.1">The IPv6 link-local address of the server. If the A flag is not set, the server's address is the source address of the RA. In either case, the server address <span class="bcp14">MUST</span> be the numerically lowest link-local address the server advertises in its AAAA records, so that clients can use it directly to reach the server and for the tiebreaker comparison defined in <a href="#client-behavior" class="auto internal xref">Section 3.3.3</a>. Receivers <span class="bcp14">MUST</span> ignore an option whose Server Address is not a link-local address.<a href="#section-3.3.2-7.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 </dl>
